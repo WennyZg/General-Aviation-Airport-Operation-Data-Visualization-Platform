@@ -1,0 +1,4252 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>通航机场运营数据平台</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #061224;
+      --panel: rgba(8, 41, 82, .82);
+      --panel-2: rgba(7, 32, 66, .74);
+      --line: rgba(38, 155, 255, .62);
+      --line-soft: rgba(50, 188, 255, .22);
+      --text: #eef7ff;
+      --muted: #90acd1;
+      --cyan: #23d8ff;
+      --blue: #168dff;
+      --green: #24e6ac;
+      --yellow: #ffc52b;
+      --orange: #ff8b2f;
+      --red: #ff484d;
+      --radius: 6px;
+      font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(16, 126, 207, .22), transparent 38%),
+        linear-gradient(135deg, rgba(0, 26, 63, .96), rgba(4, 14, 30, 1) 58%, rgba(1, 8, 18, 1));
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(77,177,255,.024) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(77,177,255,.024) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(circle at 50% 45%, #000 0 48%, transparent 78%);
+    }
+
+    .dashboard {
+      width: 100vw;
+      height: 100vh;
+      min-width: 1280px;
+      min-height: 720px;
+      display: grid;
+      grid-template-columns: 430px minmax(0, 1fr) 404px;
+      grid-template-rows: 68px 96px minmax(0, 1fr) 204px;
+      gap: 12px;
+      padding: 0 20px 16px;
+      position: relative;
+    }
+
+    .topbar {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      height: 68px;
+      display: grid;
+      grid-template-columns: 610px 1fr 300px;
+      align-items: center;
+      border-bottom: 1px solid rgba(38, 155, 255, .62);
+      background: linear-gradient(90deg, rgba(4, 18, 42, .98), rgba(5, 31, 67, .72), rgba(4, 18, 42, .98));
+      margin: 0 -20px;
+      padding: 0 30px;
+      position: relative;
+    }
+
+    .topbar::after {
+      content: "";
+      position: absolute;
+      left: 42%;
+      right: 42%;
+      bottom: -2px;
+      height: 4px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+      box-shadow: 0 0 18px var(--cyan);
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      white-space: nowrap;
+    }
+
+    .brand strong {
+      font-size: 34px;
+      font-weight: 800;
+      text-shadow: 0 0 14px rgba(83, 195, 255, .72);
+    }
+
+    .brand span {
+      color: #d6e7fb;
+      font-size: 18px;
+    }
+
+    .nav {
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(116px, 1fr));
+      max-width: 780px;
+      justify-self: center;
+    }
+
+    .nav button {
+      color: #d7e8ff;
+      border: 0;
+      background: linear-gradient(125deg, transparent 0 18%, rgba(18, 105, 190, .18) 18% 82%, transparent 82%);
+      font: inherit;
+      font-weight: 700;
+      font-size: 18px;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .nav button.active {
+      color: #fff;
+      background: linear-gradient(125deg, transparent 0 18%, rgba(21, 129, 235, .72) 18% 82%, transparent 82%);
+      text-shadow: 0 0 12px rgba(40, 220, 255, .95);
+    }
+
+    .nav button.active::after {
+      content: "";
+      position: absolute;
+      left: 32%;
+      right: 32%;
+      bottom: 0;
+      height: 3px;
+      background: var(--cyan);
+      box-shadow: 0 0 16px var(--cyan);
+    }
+
+    .status {
+      justify-self: end;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      color: #f6fbff;
+    }
+
+    .clock {
+      text-align: right;
+      line-height: 1.2;
+    }
+
+    .clock b {
+      display: block;
+      font-size: 20px;
+      font-weight: 500;
+    }
+
+    .clock small {
+      color: #a6bddb;
+      font-size: 13px;
+    }
+
+    .weather {
+      display: grid;
+      grid-template-columns: 34px auto;
+      gap: 10px;
+      align-items: center;
+      font-size: 15px;
+    }
+
+    .sun {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--yellow);
+      box-shadow: 0 0 16px rgba(255, 197, 43, .85);
+      position: relative;
+      margin-left: 4px;
+    }
+
+    .sun::before {
+      content: "";
+      position: absolute;
+      inset: -8px;
+      background: repeating-conic-gradient(from 0deg, transparent 0 16deg, var(--yellow) 16deg 24deg);
+      mask: radial-gradient(circle, transparent 0 51%, #000 52% 60%, transparent 61%);
+    }
+
+    .weather b {
+      display: block;
+      font-size: 20px;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+    }
+
+    .dashboard > .cards {
+      grid-column: 1 / 3;
+      grid-row: 2;
+      z-index: 3;
+    }
+
+    .metric {
+      min-width: 0;
+      border: 1px solid rgba(39, 147, 255, .46);
+      background:
+        radial-gradient(circle at top right, rgba(35,216,255,.18), transparent 34%),
+        linear-gradient(135deg, rgba(9, 42, 88, .9), rgba(3, 21, 48, .94));
+      clip-path: polygon(14px 0, calc(100% - 18px) 0, 100% 18px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      align-items: center;
+      padding: 12px 18px;
+      box-shadow: inset 0 0 30px rgba(4, 105, 193, .2), 0 0 16px rgba(21, 151, 255, .24);
+      position: relative;
+    }
+
+    .metric::before,
+    .metric::after {
+      content: "";
+      position: absolute;
+      width: 58px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+      opacity: .72;
+      pointer-events: none;
+    }
+
+    .metric::before {
+      top: 0;
+      left: 30px;
+    }
+
+    .metric::after {
+      right: 22px;
+      bottom: 0;
+    }
+
+    .metric-icon {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      border: 2px solid currentColor;
+      box-shadow: 0 0 22px currentColor, inset 0 0 22px rgba(255,255,255,.12);
+      color: var(--cyan);
+      background: radial-gradient(circle, rgba(35, 216, 255, .22), rgba(4, 22, 48, .8) 62%);
+    }
+
+    .metric:first-child .metric-icon { color: var(--yellow); }
+    .metric:nth-child(2) .metric-icon { color: var(--green); }
+
+    .metric svg {
+      width: 35px;
+      height: 35px;
+      fill: currentColor;
+    }
+
+    .metric p {
+      margin: 0 0 4px;
+      color: #d9eaff;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .metric .value {
+      display: flex;
+      align-items: baseline;
+      gap: 18px;
+      font-size: 38px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .up {
+      color: var(--green);
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .main {
+      min-height: 0;
+      display: grid;
+      grid-column: 1 / -1;
+      grid-row: 2 / 4;
+      grid-template-columns: 430px minmax(0, 1fr) 404px;
+      grid-template-rows: 96px minmax(0, 1fr);
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .main > * {
+      pointer-events: auto;
+    }
+
+    .main > .panel:first-child {
+      grid-column: 1;
+      grid-row: 2;
+      margin-top: 10px;
+    }
+
+    .map-panel {
+      grid-column: 2;
+      grid-row: 2;
+      margin-top: 10px;
+    }
+
+    .bottom {
+      min-height: 0;
+      display: grid;
+      grid-column: 1 / -1;
+      grid-row: 4;
+      grid-template-columns: 29% 33% 1fr;
+      gap: 12px;
+    }
+
+    .panel {
+      min-width: 0;
+      min-height: 0;
+      border: 1px solid rgba(39, 147, 255, .48);
+      background:
+        linear-gradient(180deg, rgba(9, 48, 94, .78), rgba(3, 19, 44, .82)),
+        radial-gradient(circle at top right, rgba(35, 216, 255, .12), transparent 44%);
+      box-shadow: inset 0 0 28px rgba(38, 155, 255, .13), 0 0 14px rgba(21, 151, 255, .18);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      background:
+        linear-gradient(90deg, var(--cyan), transparent 13%, transparent 87%, var(--cyan)) top / 100% 2px no-repeat,
+        linear-gradient(90deg, var(--cyan), transparent 13%, transparent 87%, var(--cyan)) bottom / 100% 2px no-repeat,
+        linear-gradient(var(--cyan), transparent 18%, transparent 82%, var(--cyan)) left / 2px 100% no-repeat,
+        linear-gradient(var(--cyan), transparent 18%, transparent 82%, var(--cyan)) right / 2px 100% no-repeat;
+      opacity: .62;
+    }
+
+    .panel-title {
+      height: 28px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 800;
+      font-size: 20px;
+      margin-bottom: 9px;
+    }
+
+    .panel-title::before {
+      content: "";
+      width: 4px;
+      height: 22px;
+      border-radius: 3px;
+      background: linear-gradient(var(--yellow), #ff8b00);
+      box-shadow: 0 0 10px rgba(255, 197, 43, .9);
+    }
+
+    .subcard {
+      border: 1px solid rgba(35, 148, 255, .42);
+      background: linear-gradient(180deg, rgba(7, 43, 88, .78), rgba(4, 29, 64, .72));
+      border-radius: 5px;
+      padding: 10px 12px;
+    }
+
+    .performance-grid {
+      display: grid;
+      grid-template-columns: 1fr 170px;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .mini-value p, .map-stat p, .flow-card p {
+      margin: 0 0 6px;
+      color: #d8e9ff;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .mini-value strong, .map-stat strong, .flow-card strong {
+      display: block;
+      font-size: 36px;
+      line-height: 1;
+    }
+
+    .donut-row {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .donut {
+      --a: 68%;
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: conic-gradient(var(--green) 0 var(--a), var(--cyan) var(--a) 100%);
+      position: relative;
+      box-shadow: 0 0 18px rgba(35, 216, 255, .35);
+    }
+
+    .donut::after {
+      content: "";
+      position: absolute;
+      inset: 18px;
+      background: #082247;
+      border-radius: 50%;
+      box-shadow: inset 0 0 12px rgba(0,0,0,.45);
+    }
+
+    .legend {
+      display: grid;
+      gap: 8px;
+      color: #dcecff;
+      font-size: 14px;
+    }
+
+    .legend span,
+    .dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .legend i,
+    .dot i {
+      width: 8px;
+      height: 8px;
+      display: inline-block;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 9px currentColor;
+    }
+
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      color: #eaf5ff;
+    }
+
+    .table th {
+      color: #a9c5e7;
+      background: rgba(255,255,255,.045);
+      font-weight: 700;
+      text-align: left;
+      padding: 5px 8px;
+    }
+
+    .table td {
+      padding: 5px 8px;
+      border-bottom: 1px solid rgba(135, 196, 255, .08);
+    }
+
+    .table tr:nth-child(even) td { background: rgba(255,255,255,.027); }
+    .table td:last-child, .table th:last-child { text-align: right; }
+
+    .section {
+      margin-top: 11px;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: flex-start;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      color: #eff7ff;
+      font-weight: 800;
+      font-size: 16px;
+    }
+
+    .section-head::before {
+      content: "";
+      width: 4px;
+      height: 17px;
+      background: var(--yellow);
+      box-shadow: 0 0 9px var(--yellow);
+    }
+
+    .section-head span:first-child {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-head > span:not(:first-child) {
+      margin-left: auto;
+    }
+
+    .seg {
+      display: inline-grid;
+      grid-auto-flow: column;
+      gap: 2px;
+      border: 1px solid rgba(32, 139, 255, .45);
+      border-radius: 4px;
+      overflow: hidden;
+      background: rgba(5, 25, 55, .75);
+    }
+
+    .seg button {
+      min-width: 32px;
+      height: 22px;
+      border: 0;
+      color: #9cb9da;
+      background: transparent;
+      cursor: pointer;
+      font: inherit;
+      font-size: 12px;
+    }
+
+    .seg button.active {
+      color: #fff;
+      background: rgba(22, 141, 255, .72);
+      box-shadow: inset 0 0 12px rgba(35, 216, 255, .28);
+    }
+
+    .chart {
+      width: 100%;
+      height: 118px;
+      display: block;
+    }
+
+    .revenue-chart {
+      height: 104px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 80px 1fr 92px;
+      gap: 10px;
+      align-items: center;
+      font-size: 13px;
+      margin: 12px 0;
+    }
+
+    .bar {
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.08);
+      overflow: hidden;
+    }
+
+    .bar i {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--green), var(--cyan));
+      box-shadow: 0 0 12px rgba(35, 216, 255, .54);
+    }
+
+    .map-panel {
+      position: relative;
+      padding: 10px 12px 12px;
+    }
+
+    .map-tools {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 4;
+      background: rgba(4, 21, 49, .62);
+      border: 1px solid rgba(35, 148, 255, .28);
+      border-radius: 5px;
+      padding: 4px 8px;
+      color: #d5e9ff;
+      font-weight: 700;
+    }
+
+    .map-tools button {
+      min-width: 54px;
+      height: 30px;
+      color: #d5e9ff;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      background: transparent;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .map-tools button.active {
+      color: #fff;
+      border-color: rgba(35, 216, 255, .85);
+      background: rgba(22, 141, 255, .46);
+      box-shadow: 0 0 16px rgba(35, 216, 255, .36);
+    }
+
+    .refresh {
+      position: absolute;
+      top: 32px;
+      right: 24px;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 1px solid rgba(35, 216, 255, .9);
+      background: rgba(4, 24, 55, .55);
+      color: var(--cyan);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      z-index: 4;
+      box-shadow: inset 0 0 16px rgba(35, 216, 255, .2);
+    }
+
+    .refresh svg {
+      width: 28px;
+      height: 28px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2.3;
+    }
+
+    .map-stage {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    .map-stage::before {
+      content: "";
+      position: absolute;
+      left: 14%;
+      right: 10%;
+      top: 9%;
+      bottom: 4%;
+      border-radius: 50%;
+      border: 1px solid rgba(35, 142, 255, .38);
+      box-shadow: 0 0 0 18px rgba(23, 94, 184, .08), 0 0 0 42px rgba(23, 94, 184, .045);
+      transform: rotate(-8deg);
+    }
+
+    .map-bg {
+      position: absolute;
+      inset: 48px 28px 18px;
+      opacity: .32;
+      background-image:
+        radial-gradient(circle at 18% 24%, rgba(38, 155, 255, .24), transparent 16%),
+        radial-gradient(circle at 78% 62%, rgba(36, 230, 172, .13), transparent 15%),
+        linear-gradient(150deg, transparent 42%, rgba(68, 178, 255, .2) 42.5%, transparent 43%),
+        linear-gradient(24deg, transparent 54%, rgba(68, 178, 255, .18) 54.5%, transparent 55%);
+    }
+
+    .center-map {
+      position: absolute;
+      width: min(82%, 820px);
+      max-height: 90%;
+      left: 53%;
+      top: 52%;
+      transform: translate(-50%, -50%);
+      object-fit: contain;
+      z-index: 2;
+      filter: drop-shadow(0 28px 13px rgba(0, 0, 0, .42)) drop-shadow(0 0 28px rgba(35, 216, 255, .54)) saturate(1.08);
+      transition: filter .25s ease, opacity .25s ease, transform .25s ease;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .heatmap-overlay {
+      position: absolute;
+      width: min(82%, 820px);
+      aspect-ratio: 752 / 650;
+      max-height: 90%;
+      left: 53%;
+      top: 52%;
+      transform: translate(-50%, -50%);
+      z-index: 3;
+      pointer-events: none;
+      opacity: .72;
+      mix-blend-mode: screen;
+      filter: blur(8px) saturate(1.35);
+      transition: background-image .25s ease, opacity .25s ease, filter .25s ease;
+      mask-image: radial-gradient(ellipse at 50% 52%, #000 0 55%, rgba(0,0,0,.72) 64%, transparent 78%);
+    }
+
+    .map-stage[data-layer="综合"] .heatmap-overlay {
+      background-image:
+        radial-gradient(circle at 31% 28%, rgba(255, 50, 42, .82) 0 2.5%, rgba(255, 205, 36, .72) 3.8%, rgba(36, 230, 172, .34) 8%, transparent 15%),
+        radial-gradient(circle at 47% 36%, rgba(255, 54, 48, .82) 0 2.2%, rgba(255, 196, 38, .68) 4%, rgba(36, 230, 172, .34) 9%, transparent 16%),
+        radial-gradient(circle at 59% 40%, rgba(255, 56, 45, .76) 0 2.3%, rgba(255, 198, 43, .62) 4%, rgba(36, 230, 172, .34) 9%, transparent 16%),
+        radial-gradient(circle at 66% 62%, rgba(255, 52, 42, .84) 0 2.6%, rgba(255, 197, 43, .7) 4.5%, rgba(36, 230, 172, .34) 10%, transparent 17%),
+        radial-gradient(circle at 43% 54%, rgba(36, 230, 172, .62) 0 5%, transparent 15%),
+        radial-gradient(circle at 23% 58%, rgba(36, 230, 172, .55) 0 5%, transparent 15%),
+        radial-gradient(circle at 72% 27%, rgba(36, 230, 172, .46) 0 6%, transparent 16%);
+    }
+
+    .map-stage[data-layer="物流"] .heatmap-overlay {
+      background-image:
+        radial-gradient(circle at 21% 31%, rgba(255, 45, 38, .9) 0 3%, rgba(255, 197, 43, .7) 4.8%, rgba(36, 230, 172, .36) 10%, transparent 18%),
+        radial-gradient(circle at 36% 43%, rgba(255, 197, 43, .72) 0 4%, rgba(36, 230, 172, .48) 8%, transparent 18%),
+        radial-gradient(circle at 61% 44%, rgba(255, 56, 45, .86) 0 2.8%, rgba(255, 197, 43, .7) 4.8%, rgba(36, 230, 172, .38) 10%, transparent 18%),
+        radial-gradient(circle at 74% 35%, rgba(35, 216, 255, .64) 0 5%, rgba(36, 230, 172, .42) 9%, transparent 18%),
+        radial-gradient(circle at 70% 68%, rgba(255, 73, 44, .82) 0 2.8%, rgba(255, 197, 43, .7) 5%, rgba(36, 230, 172, .42) 11%, transparent 19%),
+        radial-gradient(ellipse at 45% 50%, rgba(35, 216, 255, .34) 0 18%, transparent 34%);
+    }
+
+    .map-stage[data-layer="文旅"] .heatmap-overlay {
+      background-image:
+        radial-gradient(circle at 26% 26%, rgba(35, 216, 255, .78) 0 5%, rgba(36, 230, 172, .44) 9%, transparent 18%),
+        radial-gradient(circle at 38% 31%, rgba(36, 230, 172, .72) 0 5%, rgba(255, 197, 43, .38) 9%, transparent 17%),
+        radial-gradient(circle at 51% 35%, rgba(255, 197, 43, .72) 0 3.8%, rgba(36, 230, 172, .48) 8%, transparent 17%),
+        radial-gradient(circle at 58% 57%, rgba(36, 230, 172, .7) 0 5%, rgba(35, 216, 255, .42) 10%, transparent 19%),
+        radial-gradient(circle at 69% 58%, rgba(255, 70, 46, .72) 0 2.6%, rgba(255, 197, 43, .58) 5%, rgba(36, 230, 172, .36) 11%, transparent 18%),
+        radial-gradient(circle at 18% 57%, rgba(35, 216, 255, .58) 0 5%, transparent 17%),
+        radial-gradient(ellipse at 47% 63%, rgba(72, 105, 255, .34) 0 18%, transparent 34%);
+    }
+
+    .map-stage[data-layer="物流"] .center-map {
+      filter: drop-shadow(0 28px 13px rgba(0, 0, 0, .42)) drop-shadow(0 0 28px rgba(36, 230, 172, .42)) saturate(1.16) hue-rotate(12deg);
+    }
+
+    .map-stage[data-layer="文旅"] .center-map {
+      filter: drop-shadow(0 28px 13px rgba(0, 0, 0, .42)) drop-shadow(0 0 28px rgba(22, 141, 255, .62)) saturate(1.2) hue-rotate(-10deg);
+    }
+
+    .map-stage.refreshing .center-map {
+      animation: mapFlash .55s ease;
+    }
+
+    .map-stage.refreshing .heatmap-overlay {
+      animation: heatFlash .55s ease;
+    }
+
+    @keyframes mapFlash {
+      0%, 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      42% { opacity: .74; transform: translate(-50%, -50%) scale(1.018); }
+    }
+
+    @keyframes heatFlash {
+      0%, 100% { opacity: .72; transform: translate(-50%, -50%) scale(1); }
+      42% { opacity: .96; transform: translate(-50%, -50%) scale(1.025); }
+    }
+
+    .zhejiang {
+      display: none;
+    }
+
+    .map-stats {
+      position: absolute;
+      left: 22px;
+      top: 64px;
+      width: 172px;
+      display: grid;
+      gap: 12px;
+      z-index: 3;
+    }
+
+    .heat-legend {
+      position: absolute;
+      left: 28px;
+      bottom: 86px;
+      z-index: 3;
+      display: grid;
+      gap: 8px;
+      font-size: 16px;
+      color: #eaf6ff;
+    }
+
+    .heat-legend strong {
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+
+    .city-label {
+      fill: #ecf7ff;
+      font-size: 13px;
+      font-weight: 700;
+      text-shadow: 0 1px 4px #001a3c;
+    }
+
+    .hotspot {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulse 2.2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: .68; transform: scale(.92); }
+      50% { opacity: 1; transform: scale(1.16); }
+    }
+
+    .right-stack {
+      display: grid;
+      grid-column: 3;
+      grid-row: 1 / 3;
+      grid-template-rows: 180px 260px minmax(0, 1fr);
+      gap: 14px;
+      min-height: 0;
+      margin-top: 0;
+    }
+
+    .right-stack > .panel {
+      padding: 16px 18px;
+    }
+
+    .pie3d {
+      display: grid;
+      grid-template-columns: 198px 1fr;
+      align-items: start;
+      gap: 10px;
+      height: 98px;
+      margin-top: -14px;
+    }
+
+    .pie-visual {
+      width: 180px;
+      height: 98px;
+      position: relative;
+      perspective: 500px;
+    }
+
+    .pie-visual::before {
+      content: "";
+      position: absolute;
+      left: 12px;
+      right: 0;
+      top: 0;
+      height: 94px;
+      border-radius: 50%;
+      background: conic-gradient(#137cff 0 15%, #21c8e6 15% 38%, #38e7af 38% 100%);
+      transform: rotateX(62deg);
+      box-shadow: 0 18px 0 #0b5f8b, 0 24px 22px rgba(0,0,0,.32), 0 0 22px rgba(35,216,255,.4);
+    }
+
+    .pie-visual span {
+      position: absolute;
+      z-index: 2;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0,0,0,.5);
+    }
+
+    .pie-visual span:nth-child(1) { left: 118px; top: 16px; }
+    .pie-visual span:nth-child(2) { left: 136px; top: 50px; color: #041b37; }
+    .pie-visual span:nth-child(3) { left: 66px; top: 60px; color: #07311f; }
+
+    .flow-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .right-stack .flow-card {
+      padding: 8px 12px;
+    }
+
+    .right-stack .flow-card p {
+      font-size: 12px;
+      margin-bottom: 3px;
+    }
+
+    .right-stack .flow-card strong {
+      font-size: 26px;
+      letter-spacing: 0;
+    }
+
+    .right-stack .flow-card small {
+      font-size: 16px;
+    }
+
+    .right-stack .flow-card .up {
+      font-size: 12px;
+    }
+
+    .right-stack .table,
+    .bottom .table {
+      font-size: 11px;
+      line-height: 1.08;
+    }
+
+    .right-stack .section {
+      margin-top: 5px;
+    }
+
+    .right-stack .section-head {
+      margin-bottom: 5px;
+      font-size: 15px;
+    }
+
+    .right-stack .table th,
+    .right-stack .table td,
+    .bottom .table th,
+    .bottom .table td {
+      padding: 2px 8px;
+    }
+
+    .bottom .panel-title {
+      height: 24px;
+      margin-bottom: 6px;
+      font-size: 18px;
+    }
+
+    .linebar {
+      height: 108px;
+    }
+
+    .right-stack > .panel:last-child {
+      padding-bottom: 14px;
+    }
+
+    .right-stack > .panel:last-child .section-head {
+      font-size: 16px;
+      margin-bottom: 8px;
+    }
+
+    .alarm-summary {
+      display: grid;
+      grid-template-columns: 168px 1fr;
+      align-items: center;
+      gap: 16px;
+      height: calc(100% - 38px);
+    }
+
+    .alarm-ring {
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      justify-self: center;
+      background: conic-gradient(var(--green) 0 31%, var(--blue) 31% 58%, var(--yellow) 58% 79%, var(--orange) 79% 91%, var(--red) 91% 100%);
+      position: relative;
+    }
+
+    .alarm-ring::after {
+      content: "";
+      position: absolute;
+      inset: 28px;
+      border-radius: 50%;
+      background: #0a2144;
+    }
+
+    .alarm-ring b {
+      position: relative;
+      z-index: 1;
+      font-size: 26px;
+    }
+
+    .alarm-ring small {
+      position: relative;
+      z-index: 1;
+      display: block;
+      color: #d3e8ff;
+      font-size: 12px;
+    }
+
+    .risk-legend {
+      display: grid;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .risk-bars {
+      display: grid;
+      gap: 12px;
+      margin-top: 2px;
+    }
+
+    .risk-row {
+      display: grid;
+      grid-template-columns: 74px 1fr;
+      gap: 12px;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .stack {
+      height: 14px;
+      display: flex;
+      border-radius: 3px;
+      overflow: hidden;
+      background: rgba(255,255,255,.08);
+    }
+
+    .stack i {
+      height: 100%;
+      display: block;
+      color: #fff;
+      font-style: normal;
+      font-weight: 800;
+      font-size: 11px;
+      line-height: 14px;
+      text-align: center;
+      min-width: 26px;
+    }
+
+    .stack .ok { background: linear-gradient(90deg, #1dbb91, #24e6ac); }
+    .stack .warn { background: linear-gradient(90deg, #ffb221, #ffc52b); }
+    .stack .bad { background: linear-gradient(90deg, #ff6a48, #ff484d); }
+
+    .badge {
+      display: inline-block;
+      min-width: 44px;
+      border-radius: 999px;
+      padding: 2px 8px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 12px;
+      color: #fff;
+      background: rgba(255, 197, 43, .62);
+    }
+
+    .badge.red { background: rgba(255, 72, 77, .72); }
+
+    .dashboard.show-tourism > .cards,
+    .dashboard.show-tourism > .main,
+    .dashboard.show-tourism > .bottom {
+      display: none;
+    }
+
+    .tourism-screen {
+      display: none;
+      grid-column: 1 / -1;
+      grid-row: 2 / 5;
+      min-height: 0;
+      grid-template-rows: 96px minmax(0, 1fr) 250px;
+      gap: 12px;
+    }
+
+    .dashboard.show-tourism .tourism-screen {
+      display: grid;
+    }
+
+    .tourism-screen .cards {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 28px;
+    }
+
+    .tourism-screen .metric {
+      padding: 10px 18px;
+      grid-template-columns: 70px 1fr;
+    }
+
+    .tourism-screen .metric-icon {
+      width: 58px;
+      height: 58px;
+    }
+
+    .tourism-screen .metric .value {
+      font-size: 34px;
+      gap: 12px;
+    }
+
+    .tourism-main {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 320px minmax(0, 1fr) 380px;
+      gap: 12px;
+    }
+
+    .tourism-left,
+    .tourism-right {
+      display: grid;
+      min-height: 0;
+      gap: 10px;
+    }
+
+    .tourism-left {
+      grid-template-rows: 1fr 1fr;
+    }
+
+    .tourism-right {
+      grid-template-rows: minmax(0, 1fr) 150px;
+    }
+
+    .tourism-bottom {
+      display: grid;
+      grid-template-columns: 420px 450px 340px 1fr;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    .tourism-screen .panel {
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .tourism-screen .panel-title,
+    .tourism-screen .section-head {
+      margin-bottom: 8px;
+    }
+
+    .route-mode {
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      gap: 12px;
+      height: calc(100% - 36px);
+    }
+
+    .route-card {
+      border: 1px solid rgba(35, 148, 255, .38);
+      border-radius: 6px;
+      background: rgba(6, 38, 78, .68);
+      padding: 12px 14px;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 8px;
+    }
+
+    .route-card strong {
+      color: #dff4ff;
+      font-size: 16px;
+    }
+
+    .route-facts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 18px;
+      color: #a9c5e7;
+      font-size: 12px;
+      align-content: center;
+    }
+
+    .route-facts b {
+      color: var(--cyan);
+      font-weight: 800;
+    }
+
+    .route-path {
+      color: var(--cyan);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .efficiency-card {
+      margin-top: 10px;
+      border: 1px solid rgba(35, 148, 255, .38);
+      border-radius: 6px;
+      padding: 14px;
+      height: calc(100% - 218px);
+      min-height: 124px;
+    }
+
+    .efficiency-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .efficiency-grid div {
+      display: grid;
+      grid-template-columns: 36px 1fr;
+      gap: 8px;
+      align-items: center;
+      color: #a9c5e7;
+      font-size: 12px;
+    }
+
+    .efficiency-grid i {
+      width: 30px;
+      height: 30px;
+      border: 1px solid var(--cyan);
+      border-radius: 50%;
+      box-shadow: 0 0 14px rgba(35, 216, 255, .45);
+      display: grid;
+      place-items: center;
+      font-style: normal;
+      color: var(--cyan);
+    }
+
+    .efficiency-grid b {
+      color: var(--green);
+      font-size: 18px;
+      display: block;
+      margin-top: 3px;
+    }
+
+    .tourism-scene-panel {
+      padding: 0;
+    }
+
+    .tourism-scene {
+      height: 100%;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(35, 148, 255, .34);
+      border-radius: 6px;
+      background:
+        linear-gradient(180deg, rgba(2, 13, 31, .02), rgba(2, 13, 31, .12)),
+        url("assets/tourism-map.png");
+      background-size: cover;
+      background-position: center;
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, .3);
+    }
+
+    .tourism-scene::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(0, 15, 38, .28), transparent 18%, transparent 78%, rgba(0, 13, 32, .34)),
+        linear-gradient(90deg, rgba(0, 13, 32, .28), transparent 12%, transparent 88%, rgba(0, 13, 32, .28));
+      pointer-events: none;
+    }
+
+    .tourism-scene::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 1px solid rgba(35, 216, 255, .22);
+      box-shadow: inset 0 0 22px rgba(35, 216, 255, .18);
+      pointer-events: none;
+      z-index: 8;
+    }
+
+    .tourism-hub {
+      position: absolute;
+      left: 50%;
+      top: 48%;
+      transform: translate(-50%, -50%);
+      width: 150px;
+      height: 90px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle, rgba(35,216,255,.82), rgba(22,141,255,.34) 48%, transparent 62%),
+        linear-gradient(180deg, rgba(255,255,255,.25), rgba(0,0,0,.2));
+      box-shadow: 0 0 35px rgba(35, 216, 255, .8);
+      display: grid;
+      place-items: center;
+      z-index: 4;
+      text-align: center;
+      font-weight: 900;
+    }
+
+    .tourism-hub::after {
+      content: "";
+      position: absolute;
+      inset: 28px 34px 18px;
+      border: 2px solid rgba(255,255,255,.7);
+      border-radius: 50%;
+    }
+
+    .tourism-island {
+      position: absolute;
+      width: 178px;
+      height: 112px;
+      z-index: 3;
+      border-radius: 48% 52% 42% 58%;
+      background:
+        radial-gradient(circle at 48% 35%, rgba(255, 234, 151, .78), transparent 12%),
+        radial-gradient(circle at 62% 56%, rgba(35,216,255,.42), transparent 18%),
+        linear-gradient(160deg, rgba(18, 102, 159, .78), rgba(9, 46, 82, .72));
+      border: 1px solid rgba(35, 216, 255, .36);
+      box-shadow: 0 0 28px rgba(35, 216, 255, .36), 0 18px 28px rgba(0,0,0,.42);
+    }
+
+    .tourism-island::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 48%;
+      width: 62px;
+      height: 32px;
+      transform: translate(-50%, -50%);
+      border-radius: 5px;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,.85), rgba(117,196,255,.7)),
+        repeating-linear-gradient(90deg, transparent 0 8px, rgba(0,42,91,.5) 8px 10px);
+      box-shadow: 0 0 16px rgba(255,255,255,.45);
+    }
+
+    .tourism-island::after {
+      content: attr(data-name);
+      position: absolute;
+      left: 50%;
+      bottom: -22px;
+      transform: translateX(-50%);
+      color: #f1f8ff;
+      font-weight: 900;
+      white-space: nowrap;
+      text-shadow: 0 0 8px #00142e;
+    }
+
+    .island-hotel { left: 8%; top: 10%; }
+    .island-core { right: 8%; top: 12%; }
+    .island-wetland { left: 16%; bottom: 18%; }
+    .island-farm { right: 9%; bottom: 25%; }
+    .island-view { right: 25%; bottom: 7%; width: 150px; height: 92px; }
+
+    .tourism-scene .tourism-island,
+    .tourism-scene .tourism-hub {
+      display: none;
+    }
+
+    .tourism-route {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .tourism-route path {
+      fill: none;
+      stroke-width: 5;
+      filter: drop-shadow(0 0 8px currentColor);
+      stroke-linecap: round;
+    }
+
+    .tourism-route .flight {
+      color: #18a1ff;
+      stroke: #18a1ff;
+      stroke-dasharray: 18 22;
+    }
+
+    .tourism-route .ground {
+      color: #24e6ac;
+      stroke: #24e6ac;
+      stroke-dasharray: 9 16;
+    }
+
+    .scene-label {
+      position: absolute;
+      z-index: 6;
+      color: #f1f8ff;
+      font-size: 19px;
+      font-weight: 900;
+      letter-spacing: 0;
+      text-shadow: 0 2px 8px rgba(0, 10, 25, .95), 0 0 10px rgba(35, 216, 255, .42);
+      white-space: nowrap;
+    }
+
+    .route-tag {
+      position: absolute;
+      z-index: 6;
+      min-width: 62px;
+      padding: 5px 10px;
+      border: 1px solid rgba(35, 216, 255, .64);
+      border-radius: 5px;
+      background: rgba(8, 43, 84, .78);
+      color: #a9dfff;
+      font-size: 15px;
+      text-align: center;
+      box-shadow: 0 0 16px rgba(35,216,255,.3);
+      text-shadow: 0 0 6px rgba(0, 16, 38, .9);
+    }
+
+    .scene-legend {
+      position: absolute;
+      left: 22px;
+      bottom: 20px;
+      z-index: 6;
+      width: 230px;
+      padding: 14px 18px;
+      border: 1px solid rgba(35, 148, 255, .42);
+      border-radius: 6px;
+      background: rgba(4, 22, 48, .72);
+      display: grid;
+      gap: 14px;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .scene-legend .route-swatch {
+      width: 44px;
+      height: 0;
+      border-top: 3px solid currentColor;
+      display: inline-block;
+      margin-right: 14px;
+      vertical-align: middle;
+      filter: drop-shadow(0 0 8px currentColor);
+    }
+
+    .scene-legend .route-swatch.flight {
+      color: #18a1ff;
+      position: relative;
+    }
+
+    .scene-legend .route-swatch.flight::after {
+      content: "";
+      position: absolute;
+      left: 18px;
+      top: -6px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 0 10px #18a1ff;
+    }
+
+    .scene-legend .route-swatch.ground {
+      color: #24e6ac;
+      border-top-style: dashed;
+    }
+
+    .hot-route {
+      position: absolute;
+      left: 310px;
+      right: 280px;
+      bottom: 22px;
+      z-index: 6;
+      text-align: center;
+      color: #fff;
+      font-weight: 900;
+      font-size: 20px;
+      text-shadow: 0 0 10px #00142e;
+      padding-top: 16px;
+      border-top: 1px solid rgba(35, 216, 255, .18);
+    }
+
+    .income-bars {
+      display: grid;
+      gap: 6px;
+      margin-top: 2px;
+      border-bottom: 1px solid rgba(35, 148, 255, .28);
+      padding-bottom: 8px;
+    }
+
+    .income-row {
+      display: grid;
+      grid-template-columns: 70px 1fr 56px 38px;
+      align-items: center;
+      gap: 9px;
+      font-size: 10px;
+      color: #a9c5e7;
+      min-height: 16px;
+    }
+
+    .income-row b {
+      color: var(--cyan);
+      text-align: right;
+    }
+
+    .income-row small {
+      text-align: right;
+      color: #a9c5e7;
+    }
+
+    .income-donut {
+      margin-top: 7px;
+      display: grid;
+      grid-template-columns: 94px 1fr;
+      align-items: center;
+      gap: 10px;
+      min-height: 86px;
+    }
+
+    .donut-tour {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      background: conic-gradient(var(--green) 0 62%, var(--cyan) 62% 100%);
+      display: grid;
+      place-items: center;
+      position: relative;
+      box-shadow: 0 0 20px rgba(35,216,255,.35);
+    }
+
+    .donut-tour::after {
+      content: "";
+      position: absolute;
+      inset: 19px;
+      border-radius: 50%;
+      background: #071f43;
+    }
+
+    .donut-tour span {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      font-size: 20px;
+      font-weight: 900;
+    }
+
+    .donut-tour small {
+      display: block;
+      font-size: 9px;
+      color: #bcd5f2;
+      margin-top: 3px;
+    }
+
+    .tourism-economy {
+      display: grid;
+      grid-template-rows: 36px 28px minmax(0, 1fr) 84px;
+      padding-top: 10px;
+      padding-bottom: 12px;
+    }
+
+    .tourism-economy .panel-title {
+      height: 28px;
+      align-self: start;
+      margin-bottom: 0;
+      line-height: 1;
+    }
+
+    .tourism-economy .section-head {
+      height: 24px;
+      align-self: start;
+      align-items: center;
+      margin-bottom: 0;
+      line-height: 1;
+    }
+
+    .tourism-economy .section-head span {
+      font-size: 16px;
+    }
+
+    .tourism-economy .legend {
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .calendar-row {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 7px;
+      height: 60px;
+    }
+
+    .calendar-day {
+      border: 1px solid rgba(35, 148, 255, .42);
+      border-radius: 5px;
+      background: rgba(6, 38, 78, .62);
+      display: grid;
+      place-items: center;
+      color: #dcecff;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .calendar-day b {
+      color: var(--cyan);
+    }
+
+    .calendar-day.hot {
+      border-color: rgba(255,197,43,.8);
+      box-shadow: inset 0 0 16px rgba(255,197,43,.14);
+    }
+
+    .calendar-day.hot b {
+      color: var(--yellow);
+    }
+
+    .heat-note {
+      margin-top: 10px;
+      color: var(--yellow);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .tour-chart {
+      width: 100%;
+      height: 158px;
+      display: block;
+    }
+
+    .ticket-summary {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 22px;
+      margin: 2px 0 6px;
+      color: #a9c5e7;
+      font-size: 13px;
+    }
+
+    .ticket-summary b {
+      color: #dcecff;
+      font-size: 18px;
+      margin-left: 10px;
+    }
+
+    .tour-rank .table td:first-child {
+      color: var(--yellow);
+      font-weight: 900;
+    }
+
+    .ops-list {
+      display: grid;
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      height: calc(100% - 32px);
+      min-height: 0;
+    }
+
+    .ops-item {
+      display: grid;
+      grid-template-columns: 42px 1fr 54px;
+      align-items: center;
+      gap: 9px;
+      border: 1px solid rgba(35, 148, 255, .36);
+      border-radius: 6px;
+      background: rgba(6, 38, 78, .62);
+      padding: 7px 10px;
+      min-height: 0;
+    }
+
+    .ops-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      border: 1px solid currentColor;
+      color: var(--cyan);
+      box-shadow: 0 0 16px rgba(35,216,255,.34);
+      font-weight: 900;
+    }
+
+    .ops-item b {
+      display: block;
+      color: #fff;
+      margin-bottom: 2px;
+      line-height: 1.05;
+    }
+
+    .ops-item p {
+      margin: 0;
+      color: #a9c5e7;
+      font-size: 10px;
+      line-height: 1.25;
+    }
+
+    .ops-item button {
+      height: 26px;
+      border: 1px solid rgba(35, 148, 255, .5);
+      border-radius: 4px;
+      background: rgba(7, 39, 80, .8);
+      color: #aee4ff;
+      font: inherit;
+      font-size: 11px;
+    }
+
+    .dashboard.show-safety > .cards,
+    .dashboard.show-safety > .main,
+    .dashboard.show-safety > .bottom {
+      display: none;
+    }
+
+    .safety-screen {
+      display: none;
+      grid-column: 1 / -1;
+      grid-row: 2 / 5;
+      min-height: 0;
+      grid-template-rows: 96px minmax(0, 1fr) 238px;
+      gap: 12px;
+    }
+
+    .dashboard.show-safety .safety-screen {
+      display: grid;
+    }
+
+    .safety-screen .cards {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 28px;
+    }
+
+    .safety-screen .metric {
+      grid-template-columns: 74px 1fr;
+      padding: 10px 18px;
+    }
+
+    .safety-screen .metric-icon {
+      width: 58px;
+      height: 58px;
+    }
+
+    .safety-screen .metric .value {
+      font-size: 34px;
+      gap: 10px;
+    }
+
+    .safety-main {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 350px minmax(0, 1fr) 350px;
+      gap: 12px;
+    }
+
+    .safety-left,
+    .safety-right {
+      min-height: 0;
+      display: grid;
+      gap: 10px;
+    }
+
+    .safety-left {
+      grid-template-rows: minmax(0, 1fr) 46px;
+    }
+
+    .safety-right {
+      grid-template-rows: 1fr 128px;
+    }
+
+    .safety-bottom {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 32% 31% 1fr;
+      gap: 12px;
+    }
+
+    .safety-bottom .panel {
+      padding: 10px 12px;
+    }
+
+    .safety-bottom .panel-title {
+      height: 24px;
+      margin-bottom: 6px;
+      font-size: 18px;
+    }
+
+    .safety-screen .panel {
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .safety-screen .panel-title {
+      height: 26px;
+      margin-bottom: 8px;
+      font-size: 19px;
+    }
+
+    .alert-list {
+      display: grid;
+      grid-template-rows: repeat(3, 1fr);
+      gap: 10px;
+      height: calc(100% - 36px);
+    }
+
+    .alert-card {
+      min-height: 0;
+      border: 1px solid rgba(35, 148, 255, .42);
+      border-radius: 6px;
+      padding: 10px 12px;
+      background:
+        radial-gradient(circle at 86% 50%, rgba(255, 72, 77, .28), transparent 12%),
+        linear-gradient(90deg, rgba(8, 40, 82, .82), rgba(5, 27, 58, .68));
+      display: grid;
+      grid-template-columns: 1fr 92px;
+      gap: 10px;
+      position: relative;
+    }
+
+    .alert-card.orange {
+      background:
+        radial-gradient(circle at 86% 50%, rgba(255, 197, 43, .28), transparent 12%),
+        linear-gradient(90deg, rgba(8, 40, 82, .82), rgba(5, 27, 58, .68));
+    }
+
+    .alert-card h3 {
+      margin: 0 0 9px;
+      color: #eaf6ff;
+      font-size: 16px;
+    }
+
+    .alert-card p {
+      margin: 4px 0;
+      color: #c4d7f2;
+      font-size: 12px;
+      line-height: 1.3;
+    }
+
+    .alert-card b {
+      color: var(--red);
+    }
+
+    .alert-card.orange b {
+      color: var(--yellow);
+    }
+
+    .risk-chip {
+      position: absolute;
+      top: 10px;
+      right: 14px;
+      min-width: 42px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      text-align: center;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 900;
+      background: rgba(255,72,77,.55);
+      box-shadow: 0 0 12px rgba(255,72,77,.42);
+    }
+
+    .alert-card.orange .risk-chip {
+      background: rgba(255,197,43,.48);
+      box-shadow: 0 0 12px rgba(255,197,43,.38);
+    }
+
+    .alert-radar {
+      align-self: center;
+      justify-self: center;
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle, currentColor 0 8%, transparent 9%),
+        repeating-radial-gradient(circle, rgba(255,255,255,.06) 0 1px, transparent 1px 18px);
+      border: 1px solid currentColor;
+      color: var(--red);
+      box-shadow: 0 0 22px currentColor;
+      opacity: .9;
+    }
+
+    .alert-card.orange .alert-radar {
+      color: var(--yellow);
+    }
+
+    .safety-all-btn {
+      width: 72%;
+      justify-self: center;
+      height: 34px;
+      border: 1px solid rgba(35,216,255,.7);
+      border-radius: 5px;
+      background: linear-gradient(90deg, rgba(18,90,170,.72), rgba(35,216,255,.32), rgba(18,90,170,.72));
+      color: #eaf6ff;
+      font: inherit;
+      font-weight: 900;
+      box-shadow: 0 0 16px rgba(35,216,255,.32);
+    }
+
+    .safety-map-panel {
+      padding: 10px 12px;
+    }
+
+    .safety-map-head {
+      height: 28px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 8px;
+    }
+
+    .safety-legend {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 16px;
+      color: #dcecff;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .safety-legend i {
+      width: 24px;
+      height: 0;
+      border-top: 2px solid currentColor;
+      display: inline-block;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .safety-legend .legend-rescue::before {
+      content: "✚";
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--blue);
+      border-radius: 50%;
+      display: inline-grid;
+      place-items: center;
+      margin-right: 6px;
+      color: #eaf6ff;
+      font-size: 11px;
+      line-height: 1;
+      box-shadow: 0 0 10px rgba(35,216,255,.7);
+      vertical-align: -4px;
+    }
+
+    .safety-map {
+      height: calc(100% - 36px);
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(35,148,255,.38);
+      border-radius: 6px;
+      background:
+        radial-gradient(circle at 50% 55%, rgba(35,216,255,.16), transparent 22%),
+        linear-gradient(180deg, rgba(3,18,40,.08), rgba(2,10,24,.44)),
+        url("assets/safety-map-bg.png");
+      background-size: cover;
+      background-position: center;
+    }
+
+    .safety-map::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0, 12, 30, .1), rgba(0, 10, 24, .28));
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .air-route {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .air-route path {
+      fill: none;
+      stroke-linecap: round;
+      filter: drop-shadow(0 0 8px currentColor);
+    }
+
+    .air-route .normal { stroke: #23d8ff; color: #23d8ff; stroke-width: 4; }
+    .air-route .recommend { stroke: #24e6ac; color: #24e6ac; stroke-width: 4; stroke-dasharray: 12 11; }
+    .air-route .intrude { stroke: #ff484d; color: #ff484d; stroke-width: 3; stroke-dasharray: 10 9; }
+    .air-route .weather { stroke: #168dff; color: #168dff; stroke-width: 3; stroke-dasharray: 7 12; }
+
+    .risk-zone {
+      position: absolute;
+      z-index: 2;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .risk-zone.red {
+      left: 56%;
+      top: 23%;
+      width: 230px;
+      height: 142px;
+      transform: rotate(17deg);
+      border: 2px solid rgba(255,72,77,.64);
+      background: rgba(255,72,77,.18);
+      box-shadow: 0 0 28px rgba(255,72,77,.34);
+    }
+
+    .risk-zone.rain {
+      left: 26%;
+      top: 24%;
+      width: 210px;
+      height: 126px;
+      border: 2px dotted rgba(35,216,255,.62);
+      background: radial-gradient(circle, rgba(35,216,255,.28), rgba(22,141,255,.08) 58%, transparent 59%);
+    }
+
+    .weather-alert {
+      position: absolute;
+      z-index: 5;
+      left: 34%;
+      top: 16%;
+      width: 68px;
+      height: 74px;
+      transform: translate(-50%, -50%);
+      filter: drop-shadow(0 0 16px rgba(35,216,255,.78));
+      pointer-events: none;
+    }
+
+    .weather-alert::before {
+      content: "";
+      display: block;
+      width: 58px;
+      height: 30px;
+      margin: 0 auto;
+      border-radius: 28px;
+      background:
+        radial-gradient(circle at 34% 18%, #b7f0ff 0 17px, transparent 18px),
+        radial-gradient(circle at 62% 10%, #9ee3ff 0 20px, transparent 21px),
+        linear-gradient(180deg, #86dbff, #287bd4);
+    }
+
+    .weather-alert::after {
+      content: "";
+      display: block;
+      width: 44px;
+      height: 38px;
+      margin: 4px auto 0;
+      background: repeating-linear-gradient(90deg, transparent 0 7px, #23d8ff 7px 9px, transparent 9px 14px);
+      opacity: .95;
+    }
+
+    .compass {
+      position: absolute;
+      z-index: 7;
+      right: 18px;
+      top: 18px;
+      width: 52px;
+      height: 52px;
+      border: 1px solid rgba(160,220,255,.34);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: #eaf6ff;
+      font-size: 12px;
+      font-weight: 900;
+      text-shadow: 0 0 8px rgba(35,216,255,.8);
+    }
+
+    .compass::before {
+      content: "N";
+      position: absolute;
+      top: -17px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .compass i {
+      position: relative;
+      display: block;
+      width: 0;
+      height: 0;
+      border-left: 8px solid transparent;
+      border-right: 8px solid transparent;
+      border-bottom: 34px solid #eaf6ff;
+      filter: drop-shadow(0 0 8px rgba(35,216,255,.8));
+      transform: rotate(7deg);
+    }
+
+    .compass i::after {
+      content: "";
+      position: absolute;
+      left: -5px;
+      top: 12px;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-bottom: 19px solid #092046;
+    }
+
+    .map-point {
+      position: absolute;
+      z-index: 4;
+      transform: translate(-50%, -50%);
+      color: #eaf6ff;
+      font-size: 12px;
+      font-weight: 800;
+      text-shadow: 0 0 8px rgba(0,0,0,.9);
+      white-space: nowrap;
+    }
+
+    .map-point::before {
+      content: "";
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 18px currentColor;
+      display: inline-block;
+      margin-right: 6px;
+      vertical-align: -3px;
+    }
+
+    .map-point.red { color: var(--red); }
+    .map-point.blue { color: var(--blue); }
+    .map-point.cyan { color: var(--cyan); }
+
+    .map-point.rescue::before {
+      width: 26px;
+      height: 26px;
+      border: 1px solid currentColor;
+      background: rgba(22,141,255,.22);
+      vertical-align: -8px;
+    }
+
+    .event-detail {
+      position: absolute;
+      z-index: 5;
+      right: 96px;
+      top: 118px;
+      width: 238px;
+      padding: 12px;
+      border: 1px solid rgba(35,148,255,.5);
+      border-radius: 6px;
+      background: rgba(5,34,72,.82);
+      color: #dcecff;
+      font-size: 12px;
+      line-height: 1.58;
+      box-shadow: 0 0 24px rgba(35,216,255,.2);
+    }
+
+    .event-detail strong {
+      display: block;
+      color: #eaf6ff;
+      font-size: 15px;
+      margin-bottom: 6px;
+    }
+
+    .event-detail b {
+      color: var(--red);
+    }
+
+    .event-detail .detail-btn {
+      display: block;
+      height: 28px;
+      line-height: 28px;
+      margin-top: 8px;
+      border: 1px solid rgba(35,148,255,.42);
+      border-radius: 5px;
+      color: #eaf6ff;
+      text-align: center;
+      font-weight: 800;
+      background: linear-gradient(180deg, rgba(35,148,255,.32), rgba(12,68,132,.42));
+      box-shadow: inset 0 0 14px rgba(35,216,255,.22);
+    }
+
+    .map-stats-strip {
+      position: absolute;
+      z-index: 6;
+      left: 18px;
+      right: 18px;
+      bottom: 14px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .map-stat-box {
+      border: 1px solid rgba(35,148,255,.35);
+      background: rgba(4,22,48,.74);
+      border-radius: 5px;
+      padding: 7px 12px;
+      color: #a9c5e7;
+      font-size: 12px;
+    }
+
+    .map-stat-box b {
+      display: block;
+      color: #fff;
+      font-size: 17px;
+      margin-top: 2px;
+    }
+
+    .emergency-box,
+    .avoid-box {
+      border: 1px solid rgba(35,216,255,.44);
+      border-radius: 6px;
+      padding: 12px 14px;
+      background: rgba(5,34,72,.58);
+    }
+
+    .emergency-box {
+      border-color: rgba(255,72,77,.72);
+      box-shadow: inset 0 0 18px rgba(255,72,77,.12);
+    }
+
+    .emergency-box h3,
+    .avoid-box h3 {
+      margin: 0 0 10px;
+      color: #eaf6ff;
+      font-size: 16px;
+    }
+
+    .emergency-box p,
+    .avoid-box p {
+      margin: 5px 0;
+      color: #c4d7f2;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .emergency-box b {
+      color: var(--red);
+    }
+
+    .avoid-box b {
+      color: var(--green);
+    }
+
+    .safety-action {
+      float: right;
+      min-width: 94px;
+      height: 30px;
+      border-radius: 4px;
+      border: 1px solid rgba(255,120,120,.7);
+      background: rgba(255,72,77,.28);
+      color: #fff;
+      font: inherit;
+      font-weight: 800;
+    }
+
+    .avoid-box .safety-action {
+      border-color: rgba(35,216,255,.72);
+      background: rgba(35,216,255,.16);
+    }
+
+    .resource-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      height: calc(100% - 36px);
+    }
+
+    .resource-card {
+      border: 1px solid rgba(35,148,255,.38);
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      color: #dcecff;
+      background: rgba(6,38,78,.62);
+      font-size: 12px;
+    }
+
+    .resource-card i {
+      width: 42px;
+      height: 36px;
+      border: 1px solid rgba(35,216,255,.5);
+      border-radius: 4px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 6px;
+      color: var(--cyan);
+      font-style: normal;
+      font-weight: 900;
+      box-shadow: 0 0 16px rgba(35,216,255,.25);
+    }
+
+    .resource-card b {
+      display: block;
+      color: var(--green);
+      margin-top: 4px;
+    }
+
+    .flow-steps {
+      height: 88px;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+      align-items: center;
+      margin-top: 10px;
+      position: relative;
+    }
+
+    .flow-step {
+      text-align: center;
+      color: #dcecff;
+      font-size: 12px;
+      z-index: 1;
+    }
+
+    .flow-step i {
+      width: 40px;
+      height: 40px;
+      margin: 0 auto 8px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--cyan);
+      color: var(--cyan);
+      font-style: normal;
+      font-size: 18px;
+      font-weight: 900;
+      box-shadow: 0 0 16px rgba(35,216,255,.4);
+      background: rgba(5,34,72,.8);
+    }
+
+    .flow-step.active i {
+      border-color: var(--yellow);
+      color: var(--yellow);
+      box-shadow: 0 0 18px rgba(255,197,43,.5);
+    }
+
+    .flow-steps::before {
+      content: "";
+      position: absolute;
+      left: 7%;
+      right: 7%;
+      top: 30px;
+      border-top: 2px solid rgba(35,216,255,.46);
+    }
+
+    .flow-meta {
+      border-top: 1px solid rgba(35,148,255,.22);
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 18px;
+      padding-top: 9px;
+      color: #dcecff;
+      font-size: 12px;
+    }
+
+    .warn-table {
+      font-size: 11px;
+      table-layout: fixed;
+    }
+
+    .warn-table th,
+    .warn-table td {
+      padding: 6px 8px;
+      line-height: 1.2;
+    }
+
+    .warn-table th:nth-child(1),
+    .warn-table td:nth-child(1) {
+      width: 40px;
+    }
+
+    .warn-table th:nth-child(4),
+    .warn-table td:nth-child(4) {
+      width: 64px;
+    }
+
+    .warn-table th:nth-child(5),
+    .warn-table td:nth-child(5) {
+      width: 58px;
+    }
+
+    .warn-table th:nth-child(6),
+    .warn-table td:nth-child(6) {
+      width: 70px;
+    }
+
+    .alarm-trend {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 18px;
+      height: calc(100% - 30px);
+      align-items: center;
+    }
+
+    .alarm-distribution {
+      display: grid;
+      grid-template-columns: 96px 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .alarm-donut {
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      background: conic-gradient(var(--red) 0 35.3%, var(--orange) 35.3% 66.7%, var(--yellow) 66.7% 90.2%, var(--cyan) 90.2% 100%);
+      position: relative;
+      display: grid;
+      place-items: center;
+    }
+
+    .alarm-donut::after {
+      content: "";
+      position: absolute;
+      inset: 24px;
+      border-radius: 50%;
+      background: #071f43;
+    }
+
+    .alarm-donut span {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      font-weight: 900;
+      font-size: 22px;
+    }
+
+    .alarm-donut small {
+      display: block;
+      color: #bcd5f2;
+      font-size: 10px;
+    }
+
+    .safety-trend-chart {
+      width: 100%;
+      height: 132px;
+      display: block;
+    }
+
+    .dashboard.show-logistics > .cards,
+    .dashboard.show-logistics > .main,
+    .dashboard.show-logistics > .bottom {
+      display: none;
+    }
+
+    .logistics-screen {
+      display: none;
+      grid-column: 1 / -1;
+      grid-row: 2 / 5;
+      min-height: 0;
+      grid-template-rows: 96px minmax(0, 1fr) 224px;
+      gap: 12px;
+    }
+
+    .dashboard.show-logistics .logistics-screen {
+      display: grid;
+    }
+
+    .logistics-main {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 350px 1fr 320px;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    .logistics-bottom {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 31% 26% 20% 1fr;
+      gap: 10px;
+      overflow: hidden;
+      position: relative;
+      z-index: 2;
+    }
+
+    .logistics-bottom .panel {
+      padding: 10px 12px;
+    }
+
+    .logistics-bottom .panel-title {
+      height: 24px;
+      margin-bottom: 6px;
+      font-size: 18px;
+    }
+
+    .logistics-bottom .mini-stat {
+      padding: 7px;
+      font-size: 11px;
+    }
+
+    .logistics-bottom .mini-stat b {
+      font-size: 16px;
+      margin-top: 3px;
+    }
+
+    .logistics-bottom p {
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .logistics-screen .metric {
+      padding: 10px 16px;
+      grid-template-columns: 82px 1fr;
+    }
+
+    .logistics-screen .metric-icon {
+      width: 58px;
+      height: 58px;
+    }
+
+    .logistics-screen .metric .value {
+      font-size: 34px;
+      gap: 12px;
+    }
+
+    .logistics-screen .metric p {
+      font-size: 15px;
+    }
+
+    .logistics-left,
+    .logistics-right {
+      min-height: 0;
+      display: grid;
+      gap: 10px;
+    }
+
+    .logistics-left {
+      grid-template-rows: 226px minmax(0, 1fr);
+    }
+
+    .logistics-right {
+      grid-template-rows: minmax(0, 1fr) clamp(136px, 22vh, 162px);
+      overflow: hidden;
+    }
+
+    .logistics-right > .panel {
+      padding: 10px 12px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .logistics-right .panel-title {
+      height: 24px;
+      margin-bottom: 6px;
+      font-size: 18px;
+    }
+
+    .fleet-list {
+      height: calc(100% - 32px);
+      display: grid;
+      grid-template-rows: repeat(3, 1fr);
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .log-heat {
+      height: 136px;
+      border: 1px solid rgba(35, 148, 255, .42);
+      border-radius: 5px;
+      background:
+        radial-gradient(circle at 29% 29%, rgba(255, 36, 56, .78), transparent 13%),
+        radial-gradient(circle at 38% 35%, rgba(255, 185, 35, .85), transparent 9%),
+        radial-gradient(circle at 31% 61%, rgba(36, 230, 172, .68), transparent 10%),
+        radial-gradient(circle at 75% 30%, rgba(255, 68, 72, .78), transparent 12%),
+        radial-gradient(circle at 60% 50%, rgba(255, 219, 43, .78), transparent 9%),
+        radial-gradient(circle at 76% 64%, rgba(35, 216, 255, .7), transparent 10%),
+        linear-gradient(160deg, rgba(9, 43, 82, .88), rgba(5, 24, 51, .88));
+      position: relative;
+      overflow: hidden;
+    }
+
+    .log-heat::before {
+      content: "";
+      position: absolute;
+      inset: 18px;
+      opacity: .5;
+      background:
+        linear-gradient(22deg, transparent 48%, rgba(91, 202, 255, .28) 49%, transparent 50%),
+        linear-gradient(144deg, transparent 52%, rgba(91, 202, 255, .22) 53%, transparent 54%),
+        radial-gradient(circle at 50% 50%, transparent 0 42%, rgba(72, 174, 255, .16) 43% 44%, transparent 45%);
+    }
+
+    .heat-scale {
+      position: absolute;
+      left: 20px;
+      bottom: 18px;
+      height: 92px;
+      display: grid;
+      align-items: center;
+      gap: 8px;
+      color: #dcecff;
+      font-size: 12px;
+      z-index: 1;
+    }
+
+    .heat-scale i {
+      width: 10px;
+      height: 78px;
+      display: block;
+      border-radius: 8px;
+      background: linear-gradient(var(--red), var(--yellow), var(--green), var(--cyan));
+      box-shadow: 0 0 12px rgba(35, 216, 255, .45);
+    }
+
+    .heat-city {
+      position: absolute;
+      color: #eaf6ff;
+      font-size: 13px;
+      font-weight: 800;
+      text-shadow: 0 1px 4px #00142e;
+    }
+
+    .demand-panel {
+      display: grid;
+      grid-template-rows: 32px minmax(0, 1fr) 58px;
+      padding: 15px 14px 20px;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    .demand-panel .panel-title {
+      margin-bottom: 0;
+    }
+
+    .demand-panel .demand-list {
+      display: grid;
+      grid-template-rows: repeat(5, 25px);
+      gap: 0;
+      align-content: space-between;
+      margin-top: 0;
+      margin-bottom: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .demand-row {
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr) 56px;
+      gap: 8px;
+      align-items: center;
+      font-size: 11px;
+      color: #eaf6ff;
+      min-height: 0;
+      line-height: 1.15;
+    }
+
+    .demand-row > span:nth-child(2) {
+      min-width: 0;
+      display: grid;
+      grid-template-rows: auto 3px;
+      gap: 4px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .demand-row b {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .demand-row i {
+      height: 3px;
+      display: block;
+      margin-top: 0;
+      background: linear-gradient(90deg, var(--cyan), var(--blue));
+      box-shadow: 0 0 9px rgba(35, 216, 255, .58);
+      border-radius: 6px;
+    }
+
+    .log-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 0;
+      min-height: 0;
+      height: 58px;
+      align-self: start;
+    }
+
+    .demand-panel .mini-stat {
+      display: grid;
+      align-content: center;
+      min-height: 0;
+      padding: 5px 8px;
+      font-size: 10px;
+      line-height: 1.12;
+    }
+
+    .demand-panel .mini-stat b {
+      font-size: 13px;
+      line-height: 1.05;
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+
+    .demand-panel .mini-stat .up {
+      font-size: 10px;
+      line-height: 1.1;
+    }
+
+    .mini-stat {
+      border: 1px solid rgba(35, 148, 255, .4);
+      background: rgba(5, 34, 72, .62);
+      border-radius: 5px;
+      padding: 9px;
+      font-size: 12px;
+      color: #bcd5f2;
+    }
+
+    .mini-stat b {
+      display: block;
+      margin-top: 4px;
+      color: #fff;
+      font-size: 18px;
+    }
+
+    .chain-panel {
+      position: relative;
+      padding-bottom: 14px;
+    }
+
+    .chain-scene {
+      height: calc(100% - 42px);
+      min-height: 0;
+      border-radius: 6px;
+      border: 1px solid rgba(35, 148, 255, .36);
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 49% 38%, rgba(35, 216, 255, .18), transparent 18%),
+        radial-gradient(circle at 82% 18%, rgba(255, 154, 48, .12), transparent 16%),
+        linear-gradient(180deg, rgba(5, 22, 48, .18), rgba(2, 13, 31, .36)),
+        url("assets/logistics-chain-bg.png");
+      background-size: cover;
+      background-position: center;
+    }
+
+    .chain-scene::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(2, 15, 34, .28);
+    }
+
+    .chain-path {
+      position: absolute;
+      left: 5%;
+      right: 5%;
+      top: 30%;
+      height: 120px;
+      border-top: 2px dashed rgba(35, 216, 255, .72);
+      border-radius: 50%;
+      filter: drop-shadow(0 0 8px rgba(35,216,255,.8));
+    }
+
+    .station-row {
+      position: absolute;
+      left: 4%;
+      right: 4%;
+      top: 23%;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      z-index: 2;
+    }
+
+    .station {
+      text-align: center;
+      color: #dff4ff;
+      font-weight: 800;
+      position: relative;
+    }
+
+    .station-icon {
+      width: 82px;
+      height: 58px;
+      margin: 0 auto 10px;
+      border-radius: 50%;
+      border: 1px solid rgba(35, 216, 255, .72);
+      background:
+        radial-gradient(circle, rgba(35, 216, 255, .38), rgba(22, 141, 255, .18) 56%, rgba(4, 19, 46, .76) 57%),
+        linear-gradient(180deg, rgba(255,255,255,.2), transparent);
+      box-shadow: 0 0 20px rgba(35, 216, 255, .48);
+      display: grid;
+      place-items: center;
+      font-size: 17px;
+      line-height: 1;
+      letter-spacing: 0;
+      white-space: nowrap;
+    }
+
+    .drone {
+      position: absolute;
+      width: 38px;
+      height: 18px;
+      border-radius: 20px;
+      background: #e9f7ff;
+      box-shadow: 0 0 14px rgba(35, 216, 255, .9);
+      top: -28px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .drone::before,
+    .drone::after {
+      content: "";
+      position: absolute;
+      width: 34px;
+      height: 3px;
+      top: -5px;
+      background: rgba(230, 248, 255, .9);
+      border-radius: 4px;
+    }
+
+    .drone::before { left: -18px; transform: rotate(16deg); }
+    .drone::after { right: -18px; transform: rotate(-16deg); }
+
+    .time-badge {
+      width: 84px;
+      margin: 10px auto 0;
+      padding: 6px 4px;
+      border-radius: 5px;
+      border: 1px solid rgba(35, 216, 255, .52);
+      background: rgba(4, 25, 56, .72);
+      color: #eaf6ff;
+      font-size: 12px;
+    }
+
+    .time-badge b {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--green);
+    }
+
+    .time-badge.warn {
+      border-color: rgba(255, 197, 43, .72);
+      color: #fff0b6;
+    }
+
+    .time-badge.warn b { color: var(--yellow); }
+    .time-badge.bad { border-color: rgba(255, 139, 47, .72); }
+    .time-badge.bad b { color: var(--orange); }
+
+    .chain-share {
+      position: absolute;
+      left: 28px;
+      right: 28px;
+      bottom: 48px;
+      z-index: 3;
+    }
+
+    .share-bar {
+      display: grid;
+      grid-template-columns: 22% 18% 32% 18% 10%;
+      height: 22px;
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 10px;
+      color: #00142b;
+      font-weight: 900;
+      font-size: 12px;
+      text-align: center;
+      line-height: 22px;
+    }
+
+    .share-bar span:nth-child(1) { background: var(--cyan); }
+    .share-bar span:nth-child(2) { background: var(--green); }
+    .share-bar span:nth-child(3) { background: var(--yellow); }
+    .share-bar span:nth-child(4) { background: #18a1ff; }
+    .share-bar span:nth-child(5) { background: #6c7cff; }
+
+    .chain-alert {
+      position: absolute;
+      left: 28px;
+      right: 28px;
+      bottom: 14px;
+      z-index: 3;
+      color: #ffe47a;
+      font-weight: 800;
+    }
+
+    .fleet-card {
+      border: 1px solid rgba(35, 216, 255, .36);
+      border-radius: 6px;
+      padding: 6px 10px;
+      display: grid;
+      grid-template-columns: 50px 1fr 80px;
+      align-items: center;
+      gap: 8px;
+      background: rgba(5, 34, 72, .58);
+      min-height: 0;
+    }
+
+    .fleet-card.warning {
+      border-color: rgba(255, 197, 43, .78);
+    }
+
+    .fleet-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(35, 216, 255, .58);
+      box-shadow: 0 0 16px rgba(35, 216, 255, .34);
+      font-size: 21px;
+    }
+
+    .fleet-card p {
+      margin: 2px 0;
+      color: #cfe4fb;
+      font-size: 11px;
+    }
+
+    .fleet-card b {
+      display: block;
+      color: var(--cyan);
+      font-size: 15px;
+      line-height: 1.25;
+    }
+
+    .logistics-right > .panel:nth-child(2) {
+      display: grid;
+      grid-template-rows: 24px repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      align-content: stretch;
+    }
+
+    .logistics-right > .panel:nth-child(2) .panel-title {
+      margin-bottom: 0;
+    }
+
+    .pressure-row {
+      display: grid;
+      grid-template-columns: 76px 1fr 46px;
+      gap: 10px;
+      align-items: center;
+      margin: 0;
+      font-size: 12px;
+      min-height: 0;
+    }
+
+    .strategy-note {
+      border: 1px solid rgba(255, 197, 43, .72);
+      background: rgba(7, 35, 71, .74);
+      border-radius: 5px;
+      padding: 10px 16px;
+      color: #dcecff;
+      line-height: 1.5;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+
+    .strategy-note b {
+      color: #ffe47a;
+    }
+
+    .strategy-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .strategy-panel {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      align-content: start;
+    }
+
+    .strategy-panel .strategy-kpis {
+      align-self: start;
+    }
+
+    .strategy-panel .mini-stat {
+      min-height: 56px;
+      display: grid;
+      align-content: center;
+      gap: 5px;
+      padding: 9px 12px;
+    }
+
+    .strategy-panel .mini-stat b {
+      margin-top: 0;
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .route-canvas {
+      width: 100%;
+      height: 92px;
+      display: block;
+    }
+
+    .compare-row {
+      display: grid;
+      grid-template-columns: 70px 1fr 54px 54px;
+      gap: 8px;
+      align-items: center;
+      margin: 7px 0;
+      font-size: 12px;
+    }
+
+    .compare-row b {
+      color: #fff;
+      text-align: right;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .compare-row em {
+      color: var(--green);
+      text-align: right;
+      font-style: normal;
+      font-weight: 800;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .compare-row .bar {
+      height: 8px;
+    }
+
+    .ai-box {
+      height: calc(100% - 42px);
+      display: grid;
+      grid-template-columns: 58px 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .ai-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      font-weight: 900;
+      font-size: 22px;
+      box-shadow: 0 0 20px rgba(35, 216, 255, .46);
+    }
+
+    .apply-btn {
+      margin-top: 12px;
+      width: 100%;
+      height: 36px;
+      border: 1px solid rgba(35, 216, 255, .86);
+      border-radius: 999px;
+      color: #fff;
+      font: inherit;
+      font-weight: 900;
+      cursor: pointer;
+      background: linear-gradient(90deg, rgba(22, 141, 255, .82), rgba(35, 216, 255, .7), rgba(22, 141, 255, .82));
+      box-shadow: 0 0 18px rgba(35, 216, 255, .45), inset 0 0 18px rgba(255,255,255,.16);
+    }
+
+    .apply-btn.applied {
+      background: linear-gradient(90deg, rgba(25, 190, 128, .82), rgba(36, 230, 172, .72));
+    }
+
+    .footer-note {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 3px;
+      text-align: center;
+      color: #7694bb;
+      font-size: 13px;
+      pointer-events: none;
+    }
+
+    @media (max-width: 1400px), (max-height: 780px) {
+      .dashboard {
+        transform: scale(calc(min(100vw / 1680, 100vh / 950)));
+        transform-origin: top left;
+        width: 1680px;
+        height: 950px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="dashboard" aria-label="通航机场运营数据平台">
+    <header class="topbar">
+      <div class="brand">
+        <strong>通航机场运营数据平台</strong>
+      </div>
+      <nav class="nav" aria-label="主导航">
+        <button class="active" data-page="运营数据">运营数据</button>
+        <button data-page="低空物流">低空物流</button>
+        <button data-page="特色文旅">特色文旅</button>
+        <button data-page="安全预警">安全预警</button>
+      </nav>
+      <div class="status">
+        <div class="clock">
+          <b id="time">15:37:36</b>
+          <small id="date">2025/07/20　星期日</small>
+        </div>
+        <div class="weather">
+          <i class="sun" aria-hidden="true"></i>
+          <span><b>34°C</b>杭州</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="cards" aria-label="核心运营指标">
+      <article class="metric">
+        <div class="metric-icon">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6c5 0 9 3 9 7 0 2-1 4-3 5 9 4 15 12 15 23 0 12-8 19-21 19S11 53 11 41c0-11 6-19 15-23-2-1-3-3-3-5 0-4 4-7 9-7Zm-7 20h14v-5H25v5Zm7 6c-6 0-10 4-10 9s4 9 10 9 10-4 10-9-4-9-10-9Zm-2 3h4v4h4v4h-4v4h-4v-4h-4v-4h4v-4Z"/></svg>
+        </div>
+        <div>
+          <p>今日总营业收入（万元）</p>
+          <div class="value">45 <span class="up">同比 ↑ 30%</span></div>
+        </div>
+      </article>
+      <article class="metric">
+        <div class="metric-icon">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><path d="m32 5 22 11v28L32 57 10 44V16L32 5Zm0 6-13 6 13 7 13-7-13-6Zm-16 12v17l13 8V30l-13-7Zm32 0-13 7v18l13-8V23Z"/></svg>
+        </div>
+        <div>
+          <p>农产品物流量（吨）</p>
+          <div class="value">800 <span class="up">同比 ↑ 28%</span></div>
+        </div>
+      </article>
+      <article class="metric">
+        <div class="metric-icon">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 30c7 0 12 6 12 13v8H20v-8c0-7 5-13 12-13Zm0-21a9 9 0 1 1 0 18 9 9 0 0 1 0-18ZM16 33c5 0 9 4 9 9v2h-9v9H8V42c0-5 3-9 8-9Zm32 0c5 0 8 4 8 9v11h-8v-9h-9v-2c0-5 4-9 9-9ZM17 18a7 7 0 1 1 0 14 7 7 0 0 1 0-14Zm30 0a7 7 0 1 1 0 14 7 7 0 0 1 0-14Z"/></svg>
+        </div>
+        <div>
+          <p>文旅客流量（人次）</p>
+          <div class="value">5,232 <span class="up">同比 ↑ 18%</span></div>
+        </div>
+      </article>
+      <article class="metric">
+        <div class="metric-icon">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 7a25 25 0 1 1 0 50 25 25 0 0 1 0-50Zm0 6a19 19 0 1 0 0 38 19 19 0 0 0 0-38Zm14 2 4 4-10 10a10 10 0 1 1-4-4l10-10ZM32 30a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/></svg>
+        </div>
+        <div>
+          <p>航线综合准点率（%）</p>
+          <div class="value">86% <span class="up">同比 ↑ 12%</span></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="main">
+      <aside class="panel">
+        <h2 class="panel-title">经营表现</h2>
+        <div class="performance-grid">
+          <div class="subcard mini-value">
+            <p>今日总营收（万元）</p>
+            <strong>45</strong>
+          </div>
+          <div class="donut-row">
+            <div class="donut" aria-label="农产品物流 68%，文旅业务 32%"></div>
+            <div class="legend">
+              <span><i style="background:var(--green)"></i>农产品物流　68%</span>
+              <span><i style="background:var(--cyan)"></i>文旅业务　32%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-head"><span>各市营收排行 TOP5</span></div>
+          <table class="table">
+            <thead><tr><th>排名</th><th>城市</th><th>营收（万元）</th></tr></thead>
+            <tbody>
+              <tr><td>01</td><td>杭州市</td><td>943.8</td></tr>
+              <tr><td>02</td><td>温州市</td><td>862.4</td></tr>
+              <tr><td>03</td><td>绍兴市</td><td>731.6</td></tr>
+              <tr><td>04</td><td>湖州市</td><td>624.7</td></tr>
+              <tr><td>05</td><td>宁波市</td><td>512.3</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="section">
+          <div class="section-head">
+            <span>营收趋势曲线（万元）</span>
+            <span class="seg" data-chart-toggle>
+              <button data-period="day">日</button><button class="active" data-period="month">月</button><button data-period="quarter">季</button><button data-period="year">年</button>
+            </span>
+          </div>
+          <canvas id="revenueChart" class="chart revenue-chart" width="340" height="112"></canvas>
+        </div>
+
+        <div class="section">
+          <div class="section-head">
+            <span>各业态营收对比（万元）</span>
+            <span class="seg"><button class="active">月</button><button>季</button><button>年</button></span>
+          </div>
+          <div class="bar-row"><span>农产品物流</span><div class="bar"><i style="width:68%"></i></div><b>30.6（68%）</b></div>
+          <div class="bar-row"><span>文旅业务</span><div class="bar"><i style="width:32%;background:linear-gradient(90deg,var(--blue),var(--cyan))"></i></div><b>14.4（32%）</b></div>
+        </div>
+      </aside>
+
+      <section class="panel map-panel">
+        <div class="map-tools">
+          <span>地图图层：</span>
+          <button data-layer="物流">物流</button>
+          <button class="active" data-layer="综合">综合</button>
+          <button data-layer="文旅">文旅</button>
+        </div>
+        <button class="refresh" id="refreshMap" aria-label="刷新地图">
+          <svg viewBox="0 0 32 32"><path d="M25 10a10 10 0 1 0 1 9"/><path d="M25 4v7h-7"/></svg>
+        </button>
+        <div class="map-stage">
+          <div class="map-bg"></div>
+          <img class="center-map" src="assets/center-map.png" alt="浙江省通航运营热力图" draggable="false" />
+          <div class="heatmap-overlay" aria-hidden="true"></div>
+          <svg class="zhejiang" viewBox="0 0 640 560" role="img" aria-label="浙江省运营热力地图">
+            <defs>
+              <linearGradient id="mapFill" x1="0" x2="1" y1="0" y2="1">
+                <stop offset="0" stop-color="#2be4ff"/>
+                <stop offset=".45" stop-color="#0e78d7"/>
+                <stop offset="1" stop-color="#064484"/>
+              </linearGradient>
+              <radialGradient id="hotRed"><stop offset="0" stop-color="#ff4c37"/><stop offset=".45" stop-color="#ffc22a"/><stop offset="1" stop-color="rgba(255,194,42,0)"/></radialGradient>
+              <radialGradient id="hotGreen"><stop offset="0" stop-color="#24e6ac"/><stop offset=".58" stop-color="#12b77c"/><stop offset="1" stop-color="rgba(36,230,172,0)"/></radialGradient>
+              <radialGradient id="hotBlue"><stop offset="0" stop-color="#45d7ff"/><stop offset=".58" stop-color="#167aff"/><stop offset="1" stop-color="rgba(69,215,255,0)"/></radialGradient>
+              <filter id="innerGlow">
+                <feGaussianBlur stdDeviation="3" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+            <path d="M202 50 270 28 328 54 408 48 436 96 514 98 546 156 598 196 570 272 610 332 550 386 556 450 486 478 430 528 356 506 292 548 232 510 170 516 132 456 74 420 104 352 56 296 92 230 84 158 142 118Z" fill="rgba(8,103,181,.36)" transform="translate(12 22)" />
+            <path id="mapShape" d="M202 50 270 28 328 54 408 48 436 96 514 98 546 156 598 196 570 272 610 332 550 386 556 450 486 478 430 528 356 506 292 548 232 510 170 516 132 456 74 420 104 352 56 296 92 230 84 158 142 118Z" fill="url(#mapFill)" stroke="#5feaff" stroke-width="2.2" filter="url(#innerGlow)" />
+            <path d="M230 76 250 166 184 220 212 302 164 392 232 494M330 65 320 154 370 230 350 316 402 420 392 506M432 96 412 172 470 242 452 330 510 414M94 230 192 220 314 154 412 172 546 156M104 352 212 302 350 316 452 330 570 272M132 456 232 494 402 420 550 386" stroke="rgba(159,239,255,.46)" stroke-width="1.3" fill="none"/>
+            <g id="hotspots">
+              <circle class="hotspot" cx="298" cy="218" r="48" fill="url(#hotGreen)"/>
+              <circle class="hotspot" cx="410" cy="260" r="42" fill="url(#hotRed)"/>
+              <circle class="hotspot" cx="486" cy="188" r="42" fill="url(#hotGreen)"/>
+              <circle class="hotspot" cx="210" cy="252" r="46" fill="url(#hotRed)"/>
+              <circle class="hotspot" cx="510" cy="368" r="44" fill="url(#hotRed)"/>
+              <circle class="hotspot" cx="274" cy="404" r="42" fill="url(#hotBlue)"/>
+              <circle class="hotspot" cx="155" cy="370" r="38" fill="url(#hotGreen)"/>
+              <circle class="hotspot" cx="348" cy="330" r="34" fill="url(#hotBlue)"/>
+            </g>
+            <g>
+              <text class="city-label" x="292" y="214">杭州市</text>
+              <text class="city-label" x="414" y="256">绍兴市</text>
+              <text class="city-label" x="475" y="181">嘉兴市</text>
+              <text class="city-label" x="186" y="251">湖州市</text>
+              <text class="city-label" x="506" y="355">台州市</text>
+              <text class="city-label" x="262" y="392">金华市</text>
+              <text class="city-label" x="124" y="370">衢州市</text>
+              <text class="city-label" x="358" y="512">温州市</text>
+              <text class="city-label" x="520" y="244">宁波市</text>
+              <text class="city-label" x="192" y="486">丽水市</text>
+            </g>
+          </svg>
+          <div class="map-stats">
+            <div class="subcard map-stat"><p>当日营收（万元）</p><strong id="mapRevenue">4580</strong></div>
+            <div class="subcard map-stat"><p>可用站点（个）</p><strong id="mapSites">32</strong></div>
+          </div>
+          <div class="heat-legend">
+            <strong>营收热力（万元）</strong>
+            <span class="dot"><i style="background:var(--red)"></i>400 - 500</span>
+            <span class="dot"><i style="background:var(--yellow)"></i>300 - 400</span>
+            <span class="dot"><i style="background:var(--green)"></i>200 - 300</span>
+            <span class="dot"><i style="background:var(--blue)"></i>100 - 200</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="right-stack">
+        <section class="panel">
+          <h2 class="panel-title">文旅与航线效率</h2>
+          <div class="section-head"><span>文旅客流量</span></div>
+          <div class="pie3d">
+            <div class="pie-visual"><span>15%</span><span>23%</span><span>62%</span></div>
+            <div class="legend">
+              <span><i style="background:var(--green)"></i>高空观光游人群</span>
+              <span><i style="background:var(--cyan)"></i>文旅乐养康养客群</span>
+              <span><i style="background:var(--blue)"></i>短途体验客群</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">客流概览</h2>
+          <div class="flow-grid">
+            <div class="subcard flow-card"><p>文旅客流总人数</p><strong>5,232 <small>人</small></strong><span class="up">同比 ↑ 28%</span></div>
+            <div class="subcard flow-card"><p>文旅乐养康养客流</p><strong>3,268 <small>人</small></strong><span class="up">同比 ↑ 21%</span></div>
+          </div>
+          <div class="section">
+            <div class="section-head"><span>客流来源 TOP3</span></div>
+            <table class="table">
+              <thead><tr><th>排名</th><th>来源</th><th>客流量（人次）</th></tr></thead>
+              <tbody>
+                <tr><td>01</td><td>省内常规景点</td><td>6,652</td></tr>
+                <tr><td>02</td><td>山海探索系</td><td>7,584</td></tr>
+                <tr><td>03</td><td>湖岸湿地线</td><td>6,523</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="section-head"><span>航线综合准点率</span><span class="legend" style="grid-auto-flow:column;gap:12px"><span><i style="background:var(--yellow)"></i>班次（架次）</span></span></div>
+          <canvas id="routeChart" class="chart linebar" width="338" height="126"></canvas>
+        </section>
+      </aside>
+    </section>
+
+    <section class="bottom">
+      <section class="panel">
+        <h2 class="panel-title">全网异常预警</h2>
+        <div class="alarm-summary">
+          <div class="alarm-ring"><span><b>51</b><small>告警总数</small></span></div>
+          <div class="risk-legend">
+            <span class="dot"><i style="background:var(--green)"></i>航线超时　21（32%）</span>
+            <span class="dot"><i style="background:var(--blue)"></i>航班延误　14（27%）</span>
+            <span class="dot"><i style="background:var(--cyan)"></i>气象异常　11（21%）</span>
+            <span class="dot"><i style="background:var(--yellow)"></i>旅客人数异常　3（12%）</span>
+            <span class="dot"><i style="background:var(--red)"></i>设备故障　2（8%）</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2 class="panel-title">业务运行风险对比</h2>
+        <div class="risk-bars">
+          <div class="risk-row"><span>物流运行</span><div class="stack"><i class="ok" style="width:68%">68%</i><i class="warn" style="width:22%">22%</i><i class="bad" style="width:10%">10%</i></div></div>
+          <div class="risk-row"><span>航班运行</span><div class="stack"><i class="ok" style="width:72%">72%</i><i class="warn" style="width:17%">17%</i><i class="bad" style="width:11%">11%</i></div></div>
+          <div class="risk-row"><span>文旅运营</span><div class="stack"><i class="ok" style="width:75%">75%</i><i class="warn" style="width:15%">15%</i><i class="bad" style="width:10%">10%</i></div></div>
+          <div class="risk-row"><span>安全监管</span><div class="stack"><i class="ok" style="width:82%">82%</i><i class="warn" style="width:12%">12%</i><i class="bad" style="width:6%">6%</i></div></div>
+          <div class="risk-row"><span>客流服务</span><div class="stack"><i class="ok" style="width:70%">70%</i><i class="warn" style="width:20%">20%</i><i class="bad" style="width:10%">10%</i></div></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2 class="panel-title">重点异常事件明细</h2>
+        <table class="table">
+          <thead><tr><th>序号</th><th>异常事件</th><th>影响范围</th><th>告警等级</th><th>时间</th></tr></thead>
+          <tbody>
+            <tr><td>01</td><td>航线起降位受限（需飞）</td><td>杭州萧山机场周边</td><td><span class="badge red">告警</span></td><td>15:32:15</td></tr>
+            <tr><td>02</td><td>无人机电围低告警</td><td>运营全航线</td><td><span class="badge">预警</span></td><td>15:26:06</td></tr>
+            <tr><td>03</td><td>备降订单超时</td><td>湖州枢纽站</td><td><span class="badge">预警</span></td><td>15:20:36</td></tr>
+            <tr><td>04</td><td>航班延误低能见度</td><td>温州机场</td><td><span class="badge red">告警</span></td><td>15:20:32</td></tr>
+            <tr><td>05</td><td>气象低能见度预警</td><td>宁波机场</td><td><span class="badge">预警</span></td><td>15:18:11</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </section>
+
+    <section class="logistics-screen" aria-label="低空物流运营页面">
+      <section class="cards" aria-label="低空物流核心指标">
+        <article class="metric">
+          <div class="metric-icon">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 8h24l6 8v38H14V16l6-8Zm3 7-2 4h22l-2-4H23Zm-2 10v22h22V25H21Zm5 6h12v5H26v-5Z"/></svg>
+          </div>
+          <div>
+            <p>今日物流订单量</p>
+            <div class="value">12,486 <span style="font-size:13px">单</span> <span class="up">同比 ↑ 24%</span></div>
+          </div>
+        </article>
+        <article class="metric">
+          <div class="metric-icon">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><path d="m32 7 23 12v26L32 58 9 45V19L32 7Zm0 7-15 8 15 8 15-8-15-8Zm-17 14v14l14 8V36l-14-8Zm34 0-14 8v14l14-8V28Z"/></svg>
+          </div>
+          <div>
+            <p>农产品运输量</p>
+            <div class="value">800 <span style="font-size:13px">吨</span> <span class="up">同比 ↑ 28%</span></div>
+          </div>
+        </article>
+        <article class="metric">
+          <div class="metric-icon">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 7a25 25 0 1 1 0 50 25 25 0 0 1 0-50Zm0 6a19 19 0 1 0 0 38 19 19 0 0 0 0-38Zm10 13-13 14-7-7 4-4 3 3 9-10 4 4Z"/></svg>
+          </div>
+          <div>
+            <p>准时送达率</p>
+            <div class="value">91.6% <span class="up">同比 ↑ 8%</span></div>
+          </div>
+        </article>
+        <article class="metric">
+          <div class="metric-icon">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 28 32 11l24 17-4 5-4-3v23H16V30l-4 3-4-5Zm14 2v17h7V35h6v12h7V30L32 23 22 30Zm-2 24h24v5H20v-5Z"/></svg>
+          </div>
+          <div>
+            <p>仓储饱和度</p>
+            <div class="value">76% <span class="up">同比 ↑ 12%</span></div>
+          </div>
+        </article>
+      </section>
+
+      <section class="logistics-main">
+        <div class="logistics-left">
+          <section class="panel">
+            <h2 class="panel-title">物流需求热力图</h2>
+            <div class="log-heat">
+              <span class="heat-city" style="left:30%;top:18%">临安</span>
+              <span class="heat-city" style="left:72%;top:17%">奉化</span>
+              <span class="heat-city" style="left:31%;top:50%">安吉</span>
+              <span class="heat-city" style="left:58%;top:42%">仙居</span>
+              <span class="heat-city" style="left:74%;top:58%">洞头</span>
+              <div class="heat-scale"><span>需求高</span><i></i><span>需求低</span></div>
+            </div>
+          </section>
+
+          <section class="panel demand-panel">
+            <h2 class="panel-title">高需求产地 TOP5</h2>
+            <div class="demand-list">
+              <div class="demand-row"><span>01</span><span>临安山核桃基地<i style="width:86%"></i></span><b>1,286 单</b></div>
+              <div class="demand-row"><span>02</span><span>仙居杨梅产区<i style="width:78%"></i></span><b>1,043 单</b></div>
+              <div class="demand-row"><span>03</span><span>奉化水蜜桃基地<i style="width:68%"></i></span><b>936 单</b></div>
+              <div class="demand-row"><span>04</span><span>洞头海鲜集散点<i style="width:60%"></i></span><b>821 单</b></div>
+              <div class="demand-row"><span>05</span><span>安吉白茶产区<i style="width:52%"></i></span><b>768 单</b></div>
+            </div>
+            <div class="log-summary">
+              <div class="mini-stat">需求总量<b>12,486 单</b><span class="up">同比 ↑ 24%</span></div>
+              <div class="mini-stat">有效需求<b>11,358 单</b><span class="up">同比 ↑ 22%</span></div>
+              <div class="mini-stat">峰值时段<b>10:00-12:00</b></div>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel chain-panel">
+          <h2 class="panel-title">供应链时效监控</h2>
+          <div class="chain-scene">
+            <div class="chain-path"></div>
+            <div class="station-row">
+              <div class="station"><i class="drone"></i><div class="station-icon">LA-A01</div><span>产地集散点</span><div class="time-badge warn"><b>高负载</b>18 min</div></div>
+              <div class="station"><i class="drone"></i><div class="station-icon">AQ-B02</div><span>支线起降点</span><div class="time-badge"><b>正常</b>12 min</div></div>
+              <div class="station"><i class="drone"></i><div class="station-icon">HZ-C03</div><span>中心通用机场</span><div class="time-badge bad"><b>拥堵</b>36 min</div></div>
+              <div class="station"><i class="drone"></i><div class="station-icon">NB-D04</div><span>目的地通用机场</span><div class="time-badge"><b>正常</b>15 min</div></div>
+              <div class="station"><i class="drone"></i><div class="station-icon">TZ-E05</div><span>城市末端派送点</span><div class="time-badge warn"><b>高密度</b>24 min</div></div>
+            </div>
+            <div class="chain-share">
+              <strong>各环节耗时占比</strong>
+              <div class="share-bar"><span>产地集散</span><span>支线接驳</span><span>中心仓储</span><span>空中运输</span><span>末端派送</span></div>
+              <div style="display:grid;grid-template-columns:22% 18% 32% 18% 10%;text-align:center;margin-top:7px;font-size:12px"><span>22%</span><span>18%</span><span>32%</span><span>18%</span><span>10%</span></div>
+            </div>
+            <div class="chain-alert">当前判断：中心通用机场中转耗时偏高，建议启用临近机场分流。</div>
+          </div>
+        </section>
+
+        <div class="logistics-right">
+          <section class="panel">
+            <h2 class="panel-title">物流运力状态</h2>
+            <div class="fleet-list">
+              <div class="fleet-card warning">
+                <div class="fleet-icon">仓</div>
+                <div><p>中心仓储 76%</p><p>支线仓储 68%</p></div>
+                <b style="color:var(--yellow)">冷链利用率<br>83%</b>
+              </div>
+              <div class="fleet-card">
+                <div class="fleet-icon">机</div>
+                <div><p>可用 126 架</p><p>飞行中 84 架</p></div>
+                <b>故障待检<br>11 架</b>
+              </div>
+              <div class="fleet-card">
+                <div class="fleet-icon">客</div>
+                <div><p>可用 18 架</p><p>执行中 12 架</p></div>
+                <b style="color:var(--green)">维护中<br>2 架</b>
+              </div>
+            </div>
+          </section>
+          <section class="panel">
+            <h2 class="panel-title">运力压力指数</h2>
+            <div class="pressure-row"><span>仓储压力</span><div class="bar"><i style="width:76%;background:var(--yellow)"></i></div><b style="color:var(--yellow)">76%</b></div>
+            <div class="pressure-row"><span>无人机负载</span><div class="bar"><i style="width:67%;background:var(--cyan)"></i></div><b>67%</b></div>
+            <div class="pressure-row"><span>客机负载</span><div class="bar"><i style="width:57%;background:var(--green)"></i></div><b style="color:var(--green)">57%</b></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="logistics-bottom">
+        <section class="panel strategy-panel">
+          <h2 class="panel-title">运力分流策略</h2>
+          <div class="strategy-note"><b>【分流建议】仙居杨梅产区订单持续升高，支线仓储饱和度达到 89%。</b><br>建议将 30% 订单分流至 B 通用机场中转，预计整体延误降低 18 min。</div>
+          <div class="strategy-kpis">
+            <div class="mini-stat">建议分流比例<b>30%</b></div>
+            <div class="mini-stat">预计延误降低<b>18 min</b></div>
+            <div class="mini-stat">受益订单量<b>≈ 1,150 单</b></div>
+            <div class="mini-stat">受益覆盖率<b>≈ 24%</b></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">航线方案修改</h2>
+          <canvas id="logisticsRouteChart" class="route-canvas" width="360" height="118"></canvas>
+          <div class="dot" style="font-size:12px"><i style="background:var(--blue)"></i>当前航线　<i style="background:var(--green);margin-left:16px"></i>优化航线</div>
+          <p style="margin:8px 0 0;color:#dcecff;font-size:12px">优化点：绕开拥堵中转，缩短地面等待时间，提升整体时效。</p>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">预测数据对比</h2>
+          <div class="compare-row"><span>整体延误</span><div class="bar"><i style="width:74%;background:var(--orange)"></i></div><b>42 min</b><em>24 min</em></div>
+          <div class="compare-row"><span>损耗率</span><div class="bar"><i style="width:62%;background:var(--orange)"></i></div><b>3.2%</b><em>2.4%</em></div>
+          <div class="compare-row"><span>耗能成本</span><div class="bar"><i style="width:70%;background:var(--orange)"></i></div><b>¥18,560</b><em>¥15,320</em></div>
+          <div class="compare-row"><span>收益提升</span><div class="bar"><i style="width:52%;background:var(--orange)"></i></div><b>+8.7%</b><em>+13.9%</em></div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">系统智能推荐</h2>
+          <div class="ai-box">
+            <div class="ai-icon">AI</div>
+            <div>
+              <p style="margin:0 0 10px;color:#eaf6ff;font-weight:800">建议启用临近机场分流策略</p>
+              <p style="margin:0;color:#dcecff;line-height:1.8">预计整体延误降低 <b style="color:var(--green)">18 min</b><br>收益提升 <b style="color:var(--green)">13.9%</b></p>
+              <button class="apply-btn" id="applyLogisticsPlan">一键应用方案</button>
+            </div>
+          </div>
+        </section>
+      </section>
+
+    </section>
+
+    <section class="tourism-screen" aria-label="特色文旅运营页面">
+      <section class="cards" aria-label="特色文旅核心指标">
+        <article class="metric">
+          <div class="metric-icon">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 9a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm0 25c10 0 18 7 18 17v4H14v-4c0-10 8-17 18-17Z"/></svg>
+          </div>
+          <div>
+            <p>今日文旅客流</p>
+            <div class="value">5,232 <span style="font-size:14px">人</span> <span class="up">同比 ↑ 21%</span></div>
+          </div>
+        </article>
+        <article class="metric">
+          <div class="metric-icon">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6 54 18v28L32 58 10 46V18L32 6Zm0 7-14 7 14 8 14-8-14-7Zm-16 13v16l13 7V33l-13-7Zm32 0-13 7v16l13-7V26Zm-21 10h10v5H27v-5Z"/></svg>
+          </div>
+          <div>
+            <p>通航机票收入</p>
+            <div class="value">86.5 <span style="font-size:14px">万元</span> <span class="up">同比 ↑ 18%</span></div>
+          </div>
+        </article>
+        <article class="metric">
+          <div class="metric-icon">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M21 12h22l9 9v22l-9 9H21l-9-9V21l9-9Zm4 8-5 5v14l5 5h14l5-5V25l-5-5H25Zm20 8-15 14-9-8 4-4 5 4 11-10 4 4Z"/></svg>
+          </div>
+          <div>
+            <p>农家乐带动收入</p>
+            <div class="value">32.8 <span style="font-size:14px">万元</span> <span class="up">同比 ↑ 24%</span></div>
+          </div>
+        </article>
+        <article class="metric">
+          <div class="metric-icon">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 7a25 25 0 1 1 0 50 25 25 0 0 1 0-50Zm0 6a19 19 0 1 0 0 38 19 19 0 0 0 0-38Zm10 12-13 15-7-7 4-4 3 3 9-11 4 4Z"/></svg>
+          </div>
+          <div>
+            <p>联票核销率</p>
+            <div class="value">78% <span class="up">同比 ↑ 9%</span></div>
+          </div>
+        </article>
+      </section>
+
+      <section class="tourism-main">
+        <aside class="tourism-left">
+          <section class="panel">
+            <h2 class="panel-title">文旅通勤路径对比</h2>
+            <div class="route-mode">
+              <div class="route-card">
+                <strong>传统交通</strong>
+                <div class="route-facts">
+                  <span>平均通勤时长</span><b>96 min</b>
+                  <span>客流量</span><b>2,860 人</b>
+                  <span>覆盖景点</span><b>18 个</b>
+                </div>
+                <span class="route-path">城市中心 → 景区停车场 → 农家乐</span>
+              </div>
+              <div class="route-card">
+                <strong>通航飞机</strong>
+                <div class="route-facts">
+                  <span>平均通勤时长</span><b>28 min</b>
+                  <span>客流量</span><b>5,332 人</b>
+                  <span>覆盖景点</span><b>27 个</b>
+                </div>
+                <span class="route-path">中心机场 → 合作酒店/景点 → 农家乐</span>
+              </div>
+            </div>
+          </section>
+          <section class="panel">
+            <h2 class="panel-title">效率提升</h2>
+            <div class="efficiency-grid">
+              <div><i>时</i><span>平均节省时间<b>68 min</b></span></div>
+              <div><i>幅</i><span>时间降幅<b>71%</b></span></div>
+            </div>
+            <div class="efficiency-card">
+              <p style="margin:0;color:#ffe47a;font-weight:800;line-height:1.8">通航路径将平均通勤时间从 96min 降至 28min</p>
+            </div>
+          </section>
+        </aside>
+
+        <section class="panel tourism-scene-panel">
+          <div class="tourism-scene">
+            <span class="scene-label" style="left:13.8%;top:6.5%">合作酒店</span>
+            <span class="scene-label" style="right:17.5%;top:9.8%">核心景区</span>
+            <span class="scene-label" style="left:17.2%;top:49%">湖畔营地</span>
+            <span class="scene-label" style="right:6.2%;top:35.5%">山顶农家乐</span>
+            <span class="scene-label" style="right:21%;bottom:24%">森林观景台</span>
+            <span class="scene-label" style="left:48.5%;top:29.5%">中心通用机场</span>
+            <svg class="tourism-route" viewBox="0 0 1740 970" preserveAspectRatio="none" aria-hidden="true">
+              <path class="flight" d="M414 257 C562 246 675 289 787 367 C848 411 899 414 973 370 C1068 315 1168 252 1350 264" />
+              <path class="flight" d="M454 596 C567 486 695 515 792 479 C867 451 930 495 1005 553 C1110 636 1260 521 1450 518" />
+              <path class="ground" d="M300 310 C430 442 572 337 760 440 C874 501 1010 470 1180 364 C1283 296 1438 304 1500 443" />
+              <path class="ground" d="M496 693 C610 774 783 768 923 741 C1057 716 1112 608 1245 614 C1356 619 1442 684 1516 742" />
+              <path class="ground" d="M915 500 C986 594 1010 760 1138 790 C1248 816 1390 768 1508 650" />
+            </svg>
+            <span class="route-tag" style="left:30%;top:11%">✈ 12 min</span>
+            <span class="route-tag" style="right:25%;top:14%">✈ 15 min</span>
+            <span class="route-tag" style="left:31.5%;bottom:17%">✈ 20 min</span>
+            <span class="route-tag" style="right:22%;bottom:30%">✈ 24 min</span>
+            <div class="scene-legend">
+              <span><i class="route-swatch flight"></i>通航飞行路线</span>
+              <span><i class="route-swatch ground"></i>游客地面接驳/游览路线</span>
+            </div>
+            <div class="hot-route">当前热门路径：合作酒店 → 核心景区 → 山顶农家乐</div>
+          </div>
+        </section>
+
+        <aside class="tourism-right">
+          <section class="panel tourism-economy">
+            <h2 class="panel-title">区域经济贡献图布</h2>
+            <div class="section-head"><span>收入划分</span></div>
+            <div class="income-bars">
+              <div class="income-row"><span>机票收入</span><div class="bar"><i style="width:74%;background:var(--cyan)"></i></div><b>86.5 万</b><small>45%</small></div>
+              <div class="income-row"><span>农家乐收入</span><div class="bar"><i style="width:48%;background:var(--green)"></i></div><b style="color:var(--green)">32.8 万</b><small>17%</small></div>
+              <div class="income-row"><span>住宿收入</span><div class="bar"><i style="width:36%;background:var(--yellow)"></i></div><b style="color:var(--yellow)">26.4 万</b><small>14%</small></div>
+              <div class="income-row"><span>门票收入</span><div class="bar"><i style="width:24%;background:#7887ff"></i></div><b style="color:#8fa0ff">18.7 万</b><small>10%</small></div>
+              <div class="income-row"><span>其他收入</span><div class="bar"><i style="width:22%;background:#7887ff"></i></div><b style="color:#8fa0ff">18.2 万</b><small>9%</small></div>
+            </div>
+            <div class="income-donut">
+              <div class="donut-tour"><span>62%<small>低空观光</small></span></div>
+              <div class="legend">
+                <span><i style="background:var(--green)"></i>低空观光　62%</span>
+                <span><i style="background:var(--cyan)"></i>通勤机票　38%</span>
+              </div>
+            </div>
+          </section>
+          <section class="panel">
+            <div class="section-head"><span>流量热度日历</span><small>单位：人次</small></div>
+            <div class="calendar-row">
+              <div class="calendar-day">07/20<br><b>5.2k</b></div>
+              <div class="calendar-day">07/21<br><b>6.8k</b></div>
+              <div class="calendar-day">07/22<br><b>7.1k</b></div>
+              <div class="calendar-day hot">07/23<br><b>8.6k</b></div>
+              <div class="calendar-day">07/24<br><b>7.3k</b></div>
+              <div class="calendar-day">07/25<br><b>6.0k</b></div>
+              <div class="calendar-day">07/26<br><b>5.4k</b></div>
+            </div>
+            <p class="heat-note">07/23 为客流高峰日，建议提前调配运力与资源</p>
+          </section>
+        </aside>
+      </section>
+
+      <section class="tourism-bottom">
+        <section class="panel">
+          <div class="section-head">
+            <span>客流热度分析</span>
+            <span class="seg"><button class="active">按小时</button><button>按日期</button></span>
+          </div>
+          <canvas id="tourismFlowChart" class="tour-chart" width="390" height="158"></canvas>
+        </section>
+        <section class="panel">
+          <h2 class="panel-title">票务预售趋势</h2>
+          <div class="ticket-summary">
+            <span>预售总票量 <b>2,615 张</b></span>
+            <span>预售总收入 <b>68.2 万元</b> <small class="up">环比 ↑ 12%</small></span>
+          </div>
+          <canvas id="tourismTicketChart" class="tour-chart" width="420" height="142"></canvas>
+        </section>
+        <section class="panel tour-rank">
+          <div class="section-head">
+            <span>热门景点排行</span>
+            <span class="seg"><button class="active">按客流量</button><button>按收入</button></span>
+          </div>
+          <table class="table">
+            <thead><tr><th>排名</th><th>景点</th><th>客流量（人）</th><th>占比</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>核心景区</td><td>2,186</td><td>30%</td></tr>
+              <tr><td>2</td><td>合作酒店</td><td>1,352</td><td>19%</td></tr>
+              <tr><td>3</td><td>山顶农家乐</td><td>1,075</td><td>14%</td></tr>
+              <tr><td>4</td><td>湖畔营地</td><td>856</td><td>12%</td></tr>
+              <tr><td>5</td><td>森林观景台</td><td>741</td><td>10%</td></tr>
+            </tbody>
+          </table>
+        </section>
+        <section class="panel">
+          <h2 class="panel-title">智能运营建议</h2>
+          <div class="ops-list">
+            <div class="ops-item">
+              <div class="ops-icon" style="color:var(--yellow)">热</div>
+              <div><b>高峰调度</b><p>未来3天（07/22-07/24）为客流高峰，建议增加航班</p></div>
+              <button>去查看</button>
+            </div>
+            <div class="ops-item">
+              <div class="ops-icon">客</div>
+              <div><b>资源优化</b><p>山顶农家乐接驳增长较快，建议加强地面接驳与服务保障</p></div>
+              <button>去查看</button>
+            </div>
+            <div class="ops-item">
+              <div class="ops-icon">票</div>
+              <div><b>联票推广</b><p>联票核销率 78%，可结合热门路线优化联票组合与定价策略</p></div>
+              <button>去查看</button>
+            </div>
+          </div>
+        </section>
+      </section>
+    </section>
+
+    <section class="safety-screen" aria-label="安全预警页面">
+      <section class="cards" aria-label="安全预警核心指标">
+        <article class="metric">
+          <div class="metric-icon"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5 54 14v16c0 15-8 25-22 30C18 55 10 45 10 30V14l22-9Zm0 8-14 6v11c0 10 5 17 14 22 9-5 14-12 14-22V19l-14-6Zm10 14L30 40l-7-7 4-4 3 3 8-9 4 4Z"/></svg></div>
+          <div><p>当前告警总数</p><div class="value">51 <span style="font-size:14px">条</span><span class="up">同比 ↓ 16%</span></div></div>
+        </article>
+        <article class="metric">
+          <div class="metric-icon"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 7c11 0 20 8 20 18 0 7-4 13-10 16v8H22v-8c-6-3-10-9-10-16 0-10 9-18 20-18Zm-9 17a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm18 0a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM26 43h4v8h-4v-8Zm8 0h4v8h-4v-8Z"/></svg></div>
+          <div><p>黑飞风险事件</p><div class="value">3 <span style="font-size:14px">起</span><span class="up">同比 ↑ --</span></div></div>
+        </article>
+        <article class="metric">
+          <div class="metric-icon"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="m45 9 10 10-9 9 5 5-8 8-5-5-18 18H9V43l18-18-5-5 8-8 5 5 10-8ZM17 47h4l13-13-4-4-13 13v4Z"/></svg></div>
+          <div><p>无人机故障事件</p><div class="value">14 <span style="font-size:14px">起</span><span class="up">同比 ↑ 12%</span></div></div>
+        </article>
+        <article class="metric">
+          <div class="metric-icon"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8a18 18 0 0 1 18 18v8l6 8v6H8v-6l6-8v-8A18 18 0 0 1 32 8Zm0 6a12 12 0 0 0-12 12v10h24V26a12 12 0 0 0-12-12Zm-8 38h16v6H24v-6Zm5-29h6v13h-6V23Z"/></svg></div>
+          <div><p>应急待处理事件</p><div class="value">5 <span style="font-size:14px">起</span><span class="up">同比 ↑ 8%</span></div></div>
+        </article>
+      </section>
+
+      <section class="safety-main">
+        <aside class="safety-left">
+          <section class="panel">
+            <h2 class="panel-title">无人机安全警报</h2>
+            <div class="alert-list">
+              <div class="alert-card">
+                <div><h3>防黑飞预警</h3><p>入侵距离：1.8 km</p><p>影响航线：A12 物流航线</p><p><b>建议动作：立即终止</b></p></div>
+                <span class="risk-chip">红色</span><i class="alert-radar"></i>
+              </div>
+              <div class="alert-card orange">
+                <div><h3>坠机事故预警</h3><p>故障类型：电池异常</p><p>无人机编号：UAV-0821</p><p>位置：仙居镇东侧 1.2 km</p><p><b>建议动作：派遣救援机</b></p></div>
+                <span class="risk-chip">橙色</span><i class="alert-radar"></i>
+              </div>
+              <div class="alert-card orange">
+                <div><h3>设备状态监控</h3><p>低电量设备：14 架</p><p>姿态异常：3 架</p><p><b>建议动作：回收检修</b></p></div>
+                <span class="risk-chip">黄色</span><i class="alert-radar"></i>
+              </div>
+            </div>
+          </section>
+          <button class="safety-all-btn">一键查看安全事件</button>
+        </aside>
+
+        <section class="panel safety-map-panel">
+          <div class="safety-map-head">
+            <h2 class="panel-title" style="margin:0">空域安全态势图</h2>
+            <div class="safety-legend">
+              <span><i style="color:var(--cyan)"></i>正常航线</span>
+              <span><i style="color:var(--green);border-top-style:dashed"></i>推荐航线</span>
+              <span><i style="color:var(--red)"></i>黑飞入侵</span>
+              <span><i style="color:var(--orange);border-top-width:8px;opacity:.55"></i>风险区域</span>
+              <span><i style="color:var(--blue);border-top-style:dashed"></i>降雨风险</span>
+            </div>
+          </div>
+          <div class="safety-map">
+            <div class="risk-zone rain"></div>
+            <div class="risk-zone red"></div>
+            <div class="weather-alert"></div>
+            <div class="compass"><i></i></div>
+            <svg class="air-route" viewBox="0 0 940 500" preserveAspectRatio="none" aria-hidden="true">
+              <path class="normal" d="M80 222 C220 270 342 272 468 238 C586 206 696 198 850 168" />
+              <path class="normal" d="M105 410 C226 336 345 305 470 246 C594 308 680 362 858 336" />
+              <path class="normal" d="M455 250 C392 332 280 390 115 462" />
+              <path class="recommend" d="M108 138 C224 226 362 274 505 266 C626 258 738 252 888 224" />
+              <path class="recommend" d="M418 190 C488 145 568 116 680 110" />
+              <path class="intrude" d="M602 116 C662 162 730 166 792 206" />
+              <path class="weather" d="M58 436 C214 482 364 470 522 486 C660 500 760 456 900 440" />
+            </svg>
+            <span class="map-point cyan" style="left:13%;top:26%">山顶农家乐<br>起降点</span>
+            <span class="map-point cyan" style="left:8%;top:52%">云谷航线<br>起降点</span>
+            <span class="map-point cyan" style="left:20%;top:61%">仙居镇<br>起降点</span>
+            <span class="map-point blue" style="left:50%;top:54%">B 通用机场</span>
+            <span class="map-point red" style="left:63%;top:22%">黑飞入侵</span>
+            <span class="map-point cyan rescue" style="left:9%;top:86%">救援直升机<br>H-12</span>
+            <span class="map-point cyan rescue" style="left:87%;top:84%">地面救援车<br>R-03</span>
+            <div class="event-detail">
+              <strong>事件详情</strong>
+              事件类型：<b>黑飞入侵</b><br>
+              发生时间：15:32:18<br>
+              入侵位置：山顶农家乐上空<br>
+              入侵高度：120 m<br>
+              入侵距离：1.8 km<br>
+              影响航线：A12 物流航线<br>
+              风险等级：<b>红色</b><br>
+              处置状态：处理中
+            </div>
+            <div class="map-stats-strip">
+              <div class="map-stat-box">当前天气<b>小雨 22~26℃</b></div>
+              <div class="map-stat-box">能见度<b>良 8.5 km</b></div>
+              <div class="map-stat-box">风速<b>3.2 m/s</b></div>
+              <div class="map-stat-box">空域等级<b>II 类空域</b></div>
+              <div class="map-stat-box">运行飞行器<b>126 架</b></div>
+              <div class="map-stat-box">航线总数<b>84 条</b></div>
+            </div>
+          </div>
+        </section>
+
+        <aside class="safety-right">
+          <section class="panel">
+            <h2 class="panel-title">客机智能应急</h2>
+            <div class="emergency-box">
+              <h3>紧急情况反馈</h3>
+              <p>事件类型：<b>游客突发疾病</b></p>
+              <p>发生地点：山顶农家乐</p>
+              <p>滞留游客：8 人</p>
+              <p>天气状态：2 小时后强降雨</p>
+              <p><b>建议等级：立即处理</b><button class="safety-action">立即处理</button></p>
+            </div>
+            <div class="avoid-box" style="margin-top:10px">
+              <h3>避险航线规划</h3>
+              <p>最近救援点：<b>B 通用机场 18 min</b></p>
+              <p>推荐航线：东侧备用航线</p>
+              <p>可用救援机：2 架（空闲）</p>
+              <p>协同附近航线：3 条 <button class="safety-action">启动航线</button></p>
+            </div>
+          </section>
+          <section class="panel">
+            <h2 class="panel-title">资源推荐</h2>
+            <div class="resource-grid">
+              <div class="resource-card"><i>机</i>救援直升机<b>空闲 2 架</b></div>
+              <div class="resource-card"><i>车</i>地面救援车<b>空闲 3 辆</b></div>
+              <div class="resource-card"><i>医</i>医疗应急包<b>充足</b></div>
+            </div>
+          </section>
+        </aside>
+      </section>
+
+      <section class="safety-bottom">
+        <section class="panel">
+          <h2 class="panel-title">应急处置流程</h2>
+          <div class="flow-steps">
+            <div class="flow-step"><i>1</i>接收告警</div>
+            <div class="flow-step"><i>2</i>锁定位置</div>
+            <div class="flow-step active"><i>3</i>评估风险</div>
+            <div class="flow-step active"><i>4</i>生成方案</div>
+            <div class="flow-step"><i>5</i>下发指令</div>
+            <div class="flow-step"><i>6</i>持续跟踪</div>
+          </div>
+          <div class="flow-meta">
+            <span>当前阶段：步骤 3 评估风险</span>
+            <span>平均处理时长：18 min</span>
+            <span>已处理事件：327 起</span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">重点预警事件表</h2>
+          <table class="table warn-table">
+            <thead><tr><th>序号</th><th>事件类型</th><th>位置/航线</th><th>风险等级</th><th>状态</th><th>更新时间</th></tr></thead>
+            <tbody>
+              <tr><td>01</td><td>黑飞入侵</td><td>山顶农家乐上空 / A12 航线</td><td><span class="badge red">红色</span></td><td>处理中</td><td>15:32:18</td></tr>
+              <tr><td>02</td><td>坠机风险</td><td>仙居镇东侧 1.2 km / A12 航线</td><td><span class="badge">橙色</span></td><td>已派遣</td><td>15:29:54</td></tr>
+              <tr><td>03</td><td>设备低电量</td><td>B 通用机场周边 / 云谷航线</td><td><span class="badge">黄色</span></td><td>待处理</td><td>15:28:11</td></tr>
+              <tr><td>04</td><td>设备姿态异常</td><td>北部景区上空 / 北部景区航线</td><td><span class="badge">黄色</span></td><td>观察中</td><td>15:27:03</td></tr>
+              <tr><td>05</td><td>天气风险预警</td><td>全域 / 多条航线</td><td><span class="badge">橙色</span></td><td>已通知</td><td>15:25:46</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">告警分布与趋势</h2>
+          <div class="alarm-trend">
+            <div>
+              <div class="section-head"><span>按等级分布（条）</span></div>
+              <div class="alarm-distribution">
+                <div class="alarm-donut"><span>51<small>总计</small></span></div>
+                <div class="risk-legend" style="gap:7px;font-size:12px">
+                  <span class="dot"><i style="background:var(--red)"></i>红色　18（35.3%）</span>
+                  <span class="dot"><i style="background:var(--orange)"></i>橙色　16（31.4%）</span>
+                  <span class="dot"><i style="background:var(--yellow)"></i>黄色　12（23.5%）</span>
+                  <span class="dot"><i style="background:var(--cyan)"></i>蓝色　5（9.8%）</span>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div class="section-head"><span>近7日告警趋势（条）</span></div>
+              <canvas id="safetyTrendChart" class="safety-trend-chart" width="390" height="144"></canvas>
+            </div>
+          </div>
+        </section>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const revenueSets = {
+      day: {
+        labels: ["09:00", "11:00", "13:00", "15:00", "17:00", "19:00"],
+        current: [180, 240, 310, 420, 360, 510],
+        compare: [140, 220, 260, 330, 390, 450]
+      },
+      month: {
+        labels: ["7/03", "7/08", "7/13", "7/18", "7/23", "7/27", "8/03"],
+        current: [1020, 680, 1060, 540, 620, 1110, 900],
+        compare: [690, 450, 820, 560, 1010, 790, 680]
+      },
+      quarter: {
+        labels: ["第1月", "第2月", "第3月", "第4月", "第5月", "第6月"],
+        current: [2460, 2800, 2620, 3160, 3520, 3360],
+        compare: [2200, 2350, 2600, 2920, 3100, 3010]
+      },
+      year: {
+        labels: ["1月", "2月", "3月", "4月", "5月", "6月", "7月"],
+        current: [7100, 7600, 8200, 7800, 9000, 9600, 10200],
+        compare: [6200, 6900, 7400, 7600, 8200, 8700, 9100]
+      }
+    };
+
+    const layerData = {
+      "物流": { revenue: 3126, sites: 28, fill: ["#24e6ac", "#0b8e8e", "#064f78"], heat: "url(#hotGreen)" },
+      "综合": { revenue: 4580, sites: 32, fill: ["#2be4ff", "#0e78d7", "#064484"], heat: "url(#hotRed)" },
+      "文旅": { revenue: 1438, sites: 21, fill: ["#45d7ff", "#167aff", "#4c5cff"], heat: "url(#hotBlue)" }
+    };
+
+    const $ = (selector, root = document) => root.querySelector(selector);
+    const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+
+    function drawLineChart(canvas, data) {
+      const ctx = canvas.getContext("2d");
+      const width = canvas.width;
+      const height = canvas.height;
+      const pad = { left: 38, right: 12, top: 10, bottom: 30 };
+      const all = [...data.current, ...data.compare];
+      const max = Math.ceil(Math.max(...all) / 250) * 250;
+      ctx.clearRect(0, 0, width, height);
+
+      ctx.strokeStyle = "rgba(166, 211, 255, .18)";
+      ctx.lineWidth = 1;
+      ctx.font = "10px Microsoft YaHei, sans-serif";
+      ctx.fillStyle = "#a9c5e7";
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.top + (height - pad.top - pad.bottom) * i / 4;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(width - pad.right, y);
+        ctx.stroke();
+        const value = Math.round(max - max * i / 4);
+        ctx.fillText(String(value), 2, y + 4);
+      }
+
+      data.labels.forEach((label, i) => {
+        const x = pad.left + (width - pad.left - pad.right) * i / (data.labels.length - 1);
+        ctx.fillText(label, x - 14, height - 9);
+      });
+
+      const yOf = value => pad.top + (height - pad.top - pad.bottom) * (1 - value / max);
+      const xOf = i => pad.left + (width - pad.left - pad.right) * i / (data.current.length - 1);
+
+      function line(values, color) {
+        ctx.beginPath();
+        values.forEach((value, i) => {
+          const x = xOf(i);
+          const y = yOf(value);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 10;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        values.forEach((value, i) => {
+          ctx.beginPath();
+          ctx.arc(xOf(i), yOf(value), 4, 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.fill();
+        });
+      }
+
+      line(data.current, "#18a1ff");
+      line(data.compare, "#24e6ac");
+
+      ctx.fillStyle = "#18a1ff";
+      ctx.fillRect(width - 92, 12, 12, 6);
+      ctx.fillStyle = "#dcecff";
+      ctx.fillText("本期", width - 74, 19);
+      ctx.fillStyle = "#24e6ac";
+      ctx.fillRect(width - 42, 12, 12, 6);
+      ctx.fillStyle = "#dcecff";
+      ctx.fillText("同比", width - 24, 19);
+    }
+
+    function drawRouteChart() {
+      const canvas = $("#routeChart");
+      const ctx = canvas.getContext("2d");
+      const routes = ["东部航线", "西部航线", "南部航线", "北部航线", "中部航线"];
+      const punctual = [55, 45, 38, 56, 43];
+      const flights = [48, 78, 64, 82, 52];
+      const width = canvas.width;
+      const height = canvas.height;
+      const base = height - 30;
+      ctx.clearRect(0, 0, width, height);
+      ctx.strokeStyle = "rgba(166, 211, 255, .18)";
+      ctx.fillStyle = "#a9c5e7";
+      ctx.font = "11px Microsoft YaHei, sans-serif";
+      for (let i = 0; i <= 4; i++) {
+        const y = 12 + (base - 12) * i / 4;
+        ctx.beginPath();
+        ctx.moveTo(24, y);
+        ctx.lineTo(width - 8, y);
+        ctx.stroke();
+        ctx.fillText(String(100 - i * 25), 0, y + 4);
+      }
+
+      const gap = (width - 44) / routes.length;
+      const points = [];
+      routes.forEach((route, i) => {
+        const x = 35 + i * gap;
+        const barHeight = punctual[i] / 100 * (base - 14);
+        ctx.fillStyle = "rgba(28, 154, 255, .42)";
+        ctx.fillRect(x, base - barHeight, 16, barHeight);
+        ctx.fillStyle = "#49bfff";
+        ctx.fillRect(x + 2, base - barHeight, 12, barHeight);
+        ctx.fillStyle = "#dcecff";
+        ctx.fillText(route, x - 18, height - 12);
+        points.push([x + 8, base - flights[i] / 100 * (base - 14)]);
+      });
+
+      ctx.beginPath();
+      points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+      ctx.strokeStyle = "#ffc52b";
+      ctx.lineWidth = 3;
+      ctx.shadowColor = "#ffc52b";
+      ctx.shadowBlur = 10;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      points.forEach(([x, y]) => {
+        ctx.beginPath();
+        ctx.arc(x, y, 6, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffc52b";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(x, y, 3, 0, Math.PI * 2);
+        ctx.fillStyle = "#fff3a8";
+        ctx.fill();
+      });
+    }
+
+    function drawLogisticsRouteChart() {
+      const canvas = $("#logisticsRouteChart");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const width = canvas.width;
+      const height = canvas.height;
+      const nodes = [
+        [32, 76, "A机场(始发)"],
+        [110, 36, "B支线"],
+        [184, 58, "中心机场"],
+        [260, 38, "C支线"],
+        [332, 76, "目的地"]
+      ];
+      ctx.clearRect(0, 0, width, height);
+      ctx.font = "11px Microsoft YaHei, sans-serif";
+
+      function drawPath(points, color, dashed) {
+        ctx.beginPath();
+        points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 10;
+        ctx.setLineDash(dashed ? [8, 7] : []);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.shadowBlur = 0;
+      }
+
+      drawPath(nodes.map(([x, y]) => [x, y]), "#18a1ff", false);
+      drawPath([[32, 76], [118, 88], [184, 58], [270, 86], [332, 76]], "#24e6ac", true);
+
+      nodes.forEach(([x, y, label]) => {
+        ctx.beginPath();
+        ctx.arc(x, y, 8, 0, Math.PI * 2);
+        ctx.fillStyle = "#092a58";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#23d8ff";
+        ctx.stroke();
+        ctx.fillStyle = "#dcecff";
+        ctx.fillText(label, x - 30, y + 30);
+      });
+    }
+
+    function drawTourismFlowChart() {
+      const canvas = $("#tourismFlowChart");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const width = canvas.width;
+      const height = canvas.height;
+      const pad = { left: 42, right: 14, top: 18, bottom: 26 };
+      const labels = ["06:00", "09:00", "12:00", "15:00", "18:00", "21:00"];
+      const today = [160, 760, 520, 1180, 680, 640];
+      const yesterday = [40, 260, 310, 980, 520, 120];
+      const max = 1600;
+      ctx.clearRect(0, 0, width, height);
+      ctx.font = "11px Microsoft YaHei, sans-serif";
+      ctx.strokeStyle = "rgba(166, 211, 255, .16)";
+      ctx.fillStyle = "#a9c5e7";
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.top + (height - pad.top - pad.bottom) * i / 4;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(width - pad.right, y);
+        ctx.stroke();
+        ctx.fillText(String(max - i * 400), 2, y + 4);
+      }
+      labels.forEach((label, i) => {
+        const x = pad.left + (width - pad.left - pad.right) * i / (labels.length - 1);
+        ctx.fillText(label, x - 16, height - 8);
+      });
+      const xOf = i => pad.left + (width - pad.left - pad.right) * i / (today.length - 1);
+      const yOf = value => pad.top + (height - pad.top - pad.bottom) * (1 - value / max);
+      function draw(values, color) {
+        ctx.beginPath();
+        values.forEach((value, i) => i ? ctx.lineTo(xOf(i), yOf(value)) : ctx.moveTo(xOf(i), yOf(value)));
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 9;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        values.forEach((value, i) => {
+          ctx.beginPath();
+          ctx.arc(xOf(i), yOf(value), 4, 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.fill();
+        });
+      }
+      draw(today, "#18a1ff");
+      draw(yesterday, "#24e6ac");
+      ctx.fillStyle = "#18a1ff";
+      ctx.fillRect(64, 8, 12, 5);
+      ctx.fillStyle = "#dcecff";
+      ctx.fillText("今日客流", 82, 14);
+      ctx.fillStyle = "#24e6ac";
+      ctx.fillRect(142, 8, 12, 5);
+      ctx.fillStyle = "#dcecff";
+      ctx.fillText("昨日客流", 160, 14);
+    }
+
+    function drawTourismTicketChart() {
+      const canvas = $("#tourismTicketChart");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const width = canvas.width;
+      const height = canvas.height;
+      const labels = ["07/14", "07/15", "07/16", "07/17", "07/18", "07/19", "07/20"];
+      const tickets = [1320, 1860, 1480, 2140, 1960, 1220, 2380];
+      const income = [42, 66, 48, 67, 64, 44, 72];
+      const pad = { left: 42, right: 36, top: 16, bottom: 26 };
+      const maxTicket = 3200;
+      ctx.clearRect(0, 0, width, height);
+      ctx.font = "11px Microsoft YaHei, sans-serif";
+      ctx.strokeStyle = "rgba(166, 211, 255, .16)";
+      ctx.fillStyle = "#a9c5e7";
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.top + (height - pad.top - pad.bottom) * i / 4;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(width - pad.right, y);
+        ctx.stroke();
+        ctx.fillText(String(maxTicket - i * 800), 4, y + 4);
+      }
+      const gap = (width - pad.left - pad.right) / labels.length;
+      const points = [];
+      labels.forEach((label, i) => {
+        const x = pad.left + i * gap + gap * .28;
+        const h1 = tickets[i] / maxTicket * (height - pad.top - pad.bottom);
+        const h2 = income[i] / 80 * (height - pad.top - pad.bottom);
+        ctx.fillStyle = "#168dff";
+        ctx.fillRect(x, height - pad.bottom - h1, gap * .18, h1);
+        ctx.fillStyle = "#24e6ac";
+        ctx.fillRect(x + gap * .22, height - pad.bottom - h2, gap * .18, h2);
+        ctx.fillStyle = "#a9c5e7";
+        ctx.fillText(label, x - 8, height - 8);
+        points.push([x + gap * .2, height - pad.bottom - h2]);
+      });
+      ctx.beginPath();
+      points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+      ctx.strokeStyle = "#23d8ff";
+      ctx.lineWidth = 2;
+      ctx.shadowColor = "#23d8ff";
+      ctx.shadowBlur = 8;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+
+    function drawTourismCharts() {
+      drawTourismFlowChart();
+      drawTourismTicketChart();
+    }
+
+    function drawSafetyTrendChart() {
+      const canvas = $("#safetyTrendChart");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const width = canvas.width;
+      const height = canvas.height;
+      const pad = { left: 34, right: 14, top: 12, bottom: 26 };
+      const labels = ["07-14", "07-15", "07-16", "07-17", "07-18", "07-19", "07-20"];
+      const values = [28, 31, 24, 36, 42, 49, 51];
+      const max = 60;
+      ctx.clearRect(0, 0, width, height);
+      ctx.font = "11px Microsoft YaHei, sans-serif";
+      ctx.strokeStyle = "rgba(166, 211, 255, .16)";
+      ctx.fillStyle = "#a9c5e7";
+      for (let i = 0; i <= 3; i++) {
+        const y = pad.top + (height - pad.top - pad.bottom) * i / 3;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(width - pad.right, y);
+        ctx.stroke();
+        ctx.fillText(String(max - i * 20), 4, y + 4);
+      }
+      const xOf = i => pad.left + (width - pad.left - pad.right) * i / (values.length - 1);
+      const yOf = value => pad.top + (height - pad.top - pad.bottom) * (1 - value / max);
+      ctx.beginPath();
+      values.forEach((value, i) => i ? ctx.lineTo(xOf(i), yOf(value)) : ctx.moveTo(xOf(i), yOf(value)));
+      ctx.strokeStyle = "#23d8ff";
+      ctx.lineWidth = 3;
+      ctx.shadowColor = "#23d8ff";
+      ctx.shadowBlur = 10;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      values.forEach((value, i) => {
+        const x = xOf(i);
+        const y = yOf(value);
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = "#23d8ff";
+        ctx.fill();
+        ctx.fillStyle = "#dcecff";
+        ctx.fillText(String(value), x - 6, y - 10);
+        ctx.fillStyle = "#a9c5e7";
+        ctx.fillText(labels[i], x - 18, height - 8);
+      });
+    }
+
+    function setClock() {
+      const now = new Date();
+      const pad = value => String(value).padStart(2, "0");
+      $("#time").textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      const days = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+      $("#date").textContent = `${now.getFullYear()}/${pad(now.getMonth() + 1)}/${pad(now.getDate())}　${days[now.getDay()]}`;
+    }
+
+    function updateLayer(layer) {
+      const data = layerData[layer];
+      $("#mapRevenue").textContent = data.revenue;
+      $("#mapSites").textContent = data.sites;
+      $(".map-stage").dataset.layer = layer;
+    }
+
+    function setPage(page) {
+      const showLogistics = page === "低空物流";
+      const showTourism = page === "特色文旅";
+      const showSafety = page === "安全预警";
+      $(".dashboard").classList.toggle("show-logistics", showLogistics);
+      $(".dashboard").classList.toggle("show-tourism", showTourism);
+      $(".dashboard").classList.toggle("show-safety", showSafety);
+      if (showLogistics) drawLogisticsRouteChart();
+      if (showTourism) drawTourismCharts();
+      if (showSafety) drawSafetyTrendChart();
+    }
+
+    $$(".nav button").forEach(button => {
+      button.addEventListener("click", () => {
+        $$(".nav button").forEach(item => item.classList.remove("active"));
+        button.classList.add("active");
+        setPage(button.dataset.page);
+      });
+    });
+
+    $$("[data-layer]").forEach(button => {
+      button.addEventListener("click", () => {
+        $$("[data-layer]").forEach(item => item.classList.remove("active"));
+        button.classList.add("active");
+        updateLayer(button.dataset.layer);
+      });
+    });
+
+    $$("[data-period]").forEach(button => {
+      button.addEventListener("click", () => {
+        $$("[data-period]").forEach(item => item.classList.remove("active"));
+        button.classList.add("active");
+        drawLineChart($("#revenueChart"), revenueSets[button.dataset.period]);
+      });
+    });
+
+    $("#refreshMap").addEventListener("click", () => {
+      const stage = $(".map-stage");
+      stage.classList.remove("refreshing");
+      stage.getBoundingClientRect();
+      stage.classList.add("refreshing");
+      window.setTimeout(() => stage.classList.remove("refreshing"), 560);
+    });
+
+    $("#applyLogisticsPlan").addEventListener("click", event => {
+      event.currentTarget.classList.add("applied");
+      event.currentTarget.textContent = "方案已应用";
+    });
+
+    setClock();
+    setInterval(setClock, 1000);
+    drawLineChart($("#revenueChart"), revenueSets.month);
+    drawRouteChart();
+    drawLogisticsRouteChart();
+    drawTourismCharts();
+    drawSafetyTrendChart();
+    updateLayer("综合");
+    const initialPage = location.hash === "#logistics" ? "低空物流" : (location.hash === "#tourism" ? "特色文旅" : (location.hash === "#safety" ? "安全预警" : "运营数据"));
+    const initialButton = $(`.nav button[data-page="${initialPage}"]`);
+    if (initialButton) {
+      $$(".nav button").forEach(item => item.classList.remove("active"));
+      initialButton.classList.add("active");
+    }
+    setPage(initialPage);
+  </script>
+</body>
+</html>
